@@ -1,98 +1,59 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Chihuahueños
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Ticket-purchasing project for Chihuahueños S.A. de C.V. Nest lives at the repository root and Next 14 in `frontend/`. Both use **pnpm**, one workspace, and one root lockfile.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Increment 1
 
-## Description
+This increment provides a runnable local foundation: PostgreSQL, API database readiness, and a Spanish frontend shell. Inherited route/trip/ticket/reservation CRUD is **not a completed or concurrency-safe purchasing system**.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Read the [specification](documentation/specification.md), [implementation plan](documentation/implementation-plan.md), and [verification record](documentation/verification.md).
 
-## Project setup
+## Startup
 
-```bash
-$ npm install
+Use Node 22 (22.13 or newer), pnpm 11.21.0, and Docker Compose v2. Enable Corepack with `corepack enable` if using its package-manager shims. From this directory:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm setup:local
+docker compose up --build -d --wait
 ```
 
-## Compile and run the project
+`setup:local` creates an ignored `.env` with random database/JWT secrets only if the file does not already exist. It never overwrites configuration. See `.env.example` for variables; never commit `.env`.
 
-```bash
-# development
-$ npm run start
+| Service | Host address |
+| --- | --- |
+| Web | http://localhost:3000 |
+| API health | http://localhost:4000/health |
+| PostgreSQL | localhost:5432 (`DB_PUBLISHED_PORT` overrides it) |
 
-# watch mode
-$ npm run start:dev
+Host ports bind only to `127.0.0.1`. Container database connections use `db:5432`, independently of the published port. Web-to-API checks use `API_INTERNAL_URL=http://api:4000`. Do not stop unrelated projects to resolve port conflicts without authorization.
 
-# production mode
-$ npm run start:prod
+```sh
+docker compose ps
+docker compose logs api web
+docker compose restart
+docker compose down
 ```
 
-## Run tests
+The new named database volume survives restart and ordinary `down`. Do not use `down -v` unless intentionally deleting this project's data. Existing bind-mounted database files are not deleted or migrated. Schema synchronization is explicitly enabled only for this local-development stack, not a production workflow.
 
-```bash
-# unit tests
-$ npm run test
+## Development and verification
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```sh
+pnpm --filter chihuahuenos-back start:dev
+pnpm --filter chihuahuenos-web dev
+pnpm --filter chihuahuenos-back build
+pnpm --filter chihuahuenos-web build
+pnpm --filter chihuahuenos-back test --runInBand
+pnpm --filter chihuahuenos-web typecheck
 ```
 
-## Deployment
+For host API development, start only `db` in Compose and use `.env`'s host `DB_HOST`/`DB_PORT`; if the published port changes, update local `DB_PORT` to match. Do not run host and container servers simultaneously on the same port. Docker overrides database connection settings with the internal service address.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+`GET /health` returns HTTP 200 with `{"status":"ok","database":"up"}` after `SELECT 1`, or HTTP 503 with `{"status":"error","database":"down"}` on query failure. Internal errors and credentials are not returned.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Workflow and constraints
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+Work on `dev` with local Conventional Commits. No push or merge is part of this increment. Future purchases will be confirmed **without actual payment**; hold duration, seat rules, and identity verification will be specified later.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Next 14 is explicitly required and is [outside official support](https://nextjs.org/support-policy). This development foundation is not a production-readiness claim.
