@@ -1,5 +1,7 @@
 {
-  "name": "oxxo-project",
+  "name": "chihuahuenos-back",
+  "packageManager": "pnpm@11.21.0",
+  "engines": { "node": ">=22.13 <23", "pnpm": "11.21.0" },
   "version": "0.0.1",
   "description": "",
   "author": "",

@@ -1,6 +1,9 @@
 # compiled output
 /dist
 /node_modules
+**/node_modules/
+**/.next/
+**/*.tsbuildinfo
 /build
 
 # Logs
@@ -41,6 +44,10 @@ lerna-debug.log*
 .env.test.local
 .env.production.local
 .env.local
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
 
 # temp directory
 .temp
