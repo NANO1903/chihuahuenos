@@ -50,6 +50,8 @@ pnpm --filter chihuahuenos-web typecheck
 
 For host API development, start only `db` in Compose and use `.env`'s host `DB_HOST`/`DB_PORT`; if the published port changes, update local `DB_PORT` to match. Do not run host and container servers simultaneously on the same port. Docker overrides database connection settings with the internal service address.
 
+Host frontend builds use standard Next output and `pnpm --filter chihuahuenos-web start`. Docker enables `NEXT_STANDALONE=true` for its compact runtime package; this avoids requiring Windows symbolic-link privileges for ordinary local builds.
+
 `GET /health` returns HTTP 200 with `{"status":"ok","database":"up"}` after `SELECT 1`, or HTTP 503 with `{"status":"error","database":"down"}` on query failure. Internal errors and credentials are not returned.
 
 ## Workflow and constraints

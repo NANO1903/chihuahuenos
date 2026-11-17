@@ -2,5 +2,27 @@
   "name": "chihuahuenos-web",
   "version": "0.0.1",
   "private": true,
-  "engines": { "node": ">=22.13 <23" }
+  "engines": {
+    "node": ">=22.13 <23"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "14.2.35",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.7.3",
+    "eslint": "8.57.1",
+    "eslint-config-next": "14.2.35"
+  }
 }
