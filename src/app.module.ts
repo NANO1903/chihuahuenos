@@ -1,26 +1,31 @@
-import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule } from './auth/auth.module';
-import { AwsModule } from './aws/aws.module';
-import { RoutesModule } from './routes/routes.module';
-import { TripsModule } from './trips/trips.module';
-import { SeatreservationModule } from './seatreservation/seatreservation.module';
-import { TicketsModule } from './tickets/tickets.module';
+import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { AuthModule } from "./auth/auth.module";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { validateEnvironment } from "./config/environment";
+import { HealthModule } from "./health/health.module";
+import { RoutesModule } from "./routes/routes.module";
+import { TripsModule } from "./trips/trips.module";
+import { SeatreservationModule } from "./seatreservation/seatreservation.module";
+import { TicketsModule } from "./tickets/tickets.module";
 @Module({
   imports: [
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: process.env.host,
-      port: process.env.port ? parseInt(process.env.port) : 5432,
-      username: 'postgres',
-      password: "chihuahuenosPF2025",
-      database: process.env.name,
-      entities: [],
-      autoLoadEntities: true,
-      synchronize: true,
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: "postgres" as const,
+        host: config.getOrThrow<string>("DB_HOST"),
+        port: config.getOrThrow<number>("DB_PORT"),
+        username: config.getOrThrow<string>("DB_USERNAME"),
+        password: config.getOrThrow<string>("DB_PASSWORD"),
+        database: config.getOrThrow<string>("DB_NAME"),
+        autoLoadEntities: true,
+        synchronize: config.getOrThrow<boolean>("DB_SYNCHRONIZE"),
+      }),
     }),
     AuthModule,
-    AwsModule,
+    HealthModule,
     RoutesModule,
     TripsModule,
     SeatreservationModule,
@@ -29,4 +34,4 @@ import { TicketsModule } from './tickets/tickets.module';
   controllers: [],
   providers: [],
 })
-export class AppModule { }
+export class AppModule {}

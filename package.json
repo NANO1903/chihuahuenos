@@ -1,7 +1,10 @@
 {
   "name": "chihuahuenos-back",
   "packageManager": "pnpm@11.21.0",
-  "engines": { "node": ">=22.13 <23", "pnpm": "11.21.0" },
+  "engines": {
+    "node": ">=22.13 <23",
+    "pnpm": "11.21.0"
+  },
   "version": "0.0.1",
   "description": "",
   "author": "",
@@ -14,12 +17,13 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint": "eslint \"src/**/*.ts\"",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "setup:local": "node scripts/setup-local-env.mjs",
+    "lint:fix": "eslint \"src/**/*.ts\" --fix"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.940.0",
@@ -39,7 +43,9 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.26",
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "bcrypt": "^6.0.0",
+    "@nestjs/config": "^4.0.2"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -55,7 +61,6 @@
     "@types/multer": "^2.0.0",
     "@types/node": "^22.10.7",
     "@types/supertest": "^6.0.2",
-    "bcrypt": "^6.0.0",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
     "eslint-plugin-prettier": "^5.2.2",
