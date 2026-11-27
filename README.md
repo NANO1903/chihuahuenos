@@ -12,6 +12,8 @@ The [data-model specification](documentation/data-model/README.md) describes the
 
 The [customer-experience catalogue](documentation/customer-experience/README.md) documents customer needs across the complete journey, from discovering destinations through payment, travel and aftercare. Its user stories are independent of the technical design and distinguish requested needs, proposals for validation and unresolved business policies.
 
+Read the [employee experience catalogue](documentation/employee-experience/README.md) for registration review and travel catalogue management.
+
 ## Startup
 
 Use Node 22 (22.13 or newer), pnpm 11.21.0, and Docker Compose v2. Enable Corepack with `corepack enable` if using its package-manager shims. From this directory:
