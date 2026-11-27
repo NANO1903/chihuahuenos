@@ -10,6 +10,8 @@ Read the [specification](documentation/specification.md), [implementation plan](
 
 The [data-model specification](documentation/data-model/README.md) describes the proposed database, `/v1` backend contracts and frontend consumption, in that order. It includes dynamic routes, group reservations, seat exclusivity and mandatory identity verification. These are documented targets, not implemented purchasing features.
 
+The [customer-experience catalogue](documentation/customer-experience/README.md) documents customer needs across the complete journey, from discovering destinations through payment, travel and aftercare. Its user stories are independent of the technical design and distinguish requested needs, proposals for validation and unresolved business policies.
+
 ## Startup
 
 Use Node 22 (22.13 or newer), pnpm 11.21.0, and Docker Compose v2. Enable Corepack with `corepack enable` if using its package-manager shims. From this directory:
