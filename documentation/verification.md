@@ -24,3 +24,16 @@ Host environment: Node 22.19.0, pnpm 11.21.0, Docker 28.3.3, Compose 2.39.2. Nex
 - `.env` was generated locally and excluded from Git and Docker build contexts. Tracked files were checked for accidental inclusion of the generated secret values; none were found. Markdown documentation links resolved.
 - Next build emitted a nonblocking stale Browserslist-data warning. Older ESLint versions emitted deprecation notices; upgrading framework/tooling majors was outside this increment. Frontend lint/type validation passed; a full inherited-backend lint cleanup is not claimed.
 - No business-flow concurrency test, actual purchase, payment, or identity upload was performed. Those requirements remain pending as recorded in the specification and roadmap.
+
+## Data-model documentation review — 2026-11-27
+
+Status: **documentation reviewed; proposed functionality not implemented or tested**. Read the [data-model index](data-model/README.md) in database → backend → frontend order.
+
+| Check actually performed | Result and limit |
+| --- | --- |
+| Read the five inherited entities, relevant services/controllers/DTOs, authentication guards/decorator, application setup and frontend page | Current-state observations link to source. Declared code was inspected; live database rows were not inspected. |
+| Review dictionary, cardinalities, allocation lifecycle and layer-to-layer projections | Target model distinguishes historical reservation items from the authoritative seat slot; backend-owned fields, private data and frontend drafts are separated. This is a document consistency review, not a concurrency proof from running software. |
+| Review requirement/scenario references and relative Markdown paths/heading anchors | Requirements DM-01 through DM-10 map to contracts and proposed scenarios V-01 through V-18; relative links resolve. |
+| Review changed-file scope and Git whitespace validation | Changes are confined to Markdown in this repository; no source, dependency, runtime configuration, migration or generated artifact is changed. |
+
+No installation, build, application/database startup, HTTP exercise, S3 operation or automated behavior test was performed for this documentation increment. Foundation results above remain historical results from 2026-11-16, not reruns. All new [verification scenarios](data-model/README.md#proposed-verification-scenarios) are proposed and unexecuted. Implementation must validate real PostgreSQL races, storage failure recovery, authorization and frontend behavior before claiming those capabilities.

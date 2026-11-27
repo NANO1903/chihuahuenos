@@ -16,10 +16,14 @@ Environment configuration supplies DB connection, JWT secret, CORS, API port, an
 
 ## Later increments — not implemented here
 
-1. Authentication/permissions: agree ownership and employee/admin operations; address inherited access/token weaknesses.
-2. Routes/trips: agree schedule, capacity, fare, time-zone, and direction rules; implement types, migrations, and initial routes.
-3. Reservations/confirmation: agree seat model, hold duration, expiry/release and retries; enforce exclusivity in PostgreSQL and test concurrent requests. Confirm without charging.
-4. Next purchasing UI: implement the agreed flow, conflicts, and expired holds.
-5. Identity bonus: agree file constraints and verification/storage lifecycle before uploads.
+The [data-model documentation](data-model/README.md) specifies the target database, backend contracts and frontend consumption. These documents settle directional state routes, per-trip numbered seats, group purchase, ten-minute atomic holds, confirmation without charging, and mandatory buyer identity approval. They do not implement these capabilities.
+
+1. Authentication/permissions: implement stable user identity, safe token/response fields, ownership checks and staff permissions; address inherited access weaknesses.
+2. Data model/catalog: inspect existing rows and resolve migration ambiguities, then implement reviewed migrations, route/state catalogs and per-trip inventory. Initial route labels are agreed; actual schedules, prices, capacities and display zones remain staff input.
+3. Required identity verification: implement private S3 storage, manual review, upload recovery and post-review deletion. Resolve pending-file/audit retention policies before production. Approval must be available before reservation acceptance.
+4. Reservations/confirmation: implement the specified allocation/expiry/idempotency protocol and test competing requests against PostgreSQL. Confirm without charging; disable or adapt legacy mutations that could bypass invariants.
+5. Next purchasing UI: implement dynamic catalog consumption, identity gating, group reservation, passenger names, recovery, conflicts and expired holds using the agreed contracts.
+
+Payment, confirmed-ticket cancellation, terminals/stops, fleet/seat layouts and approval renewal are future specifications. No migration, service startup, S3 setup or dependency installation is part of the documentation increment.
 
 Every increment requires specification, implementation, meaningful verification, documentation, and Conventional Commits. Future business decisions are not silently made in the foundation.
