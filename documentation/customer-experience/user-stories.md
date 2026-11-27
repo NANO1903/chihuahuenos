@@ -1,12 +1,21 @@
 # Customer user stories
 
-Status: **proposed requirements for validation, not delivered functionality**. Read the [purpose, journey map and conventions](README.md) first. Origins E/P and priorities P0/P1/P2 have the meanings defined there. All acceptance criteria are proposals, including those attached to an explicitly requested need.
+The original stories and discovery criteria below preserve the full customer journey. V1 scope and acceptance follow the [service decisions and walkthroughs](v1-service-decisions.md). Included stories apply under those rules. Adapted stories retain the customer need with a narrower v1 outcome. Deferred stories remain future needs. Stories requiring clarification have details beyond the agreed rules.
 
-The stories intentionally do not inherit a technical design or assume commercial policies. DEC references point to the [open decision register](#open-business-and-service-decisions). Related-story references identify adjacent customer needs, not implementation dependencies. Unless a story explicitly concerns a companion, access to private information means access by the customer entitled to see it, not by any visitor who knows a person's name.
+| Adapted stories | V1 acceptance |
+| --- | --- |
+| CUS-007, CUS-014, CUS-032 | Confirm the passenger count, then select seats. Review the full seat count and fare per trip before checkout. Names follow purchase. |
+| CUS-020, CUS-023 | Sign in before buying. Recovery uses the direct reset form with the ownership limitation documented under DEC-01. |
+| CUS-034, CUS-035, CUS-038 | Go to pay completes a no-charge purchase. After interruption check My tickets for purchased seats or My cart for live holds. |
+| CUS-040, CUS-042–044 | Complete missing passenger names in My tickets. Issued tickets appear in the overview and My tickets. The buyer delivers each ticket. |
+| CUS-051, CUS-075, CUS-076 | Use in-system information and accessible contextual help. Additional communication channels, case management and privacy-management workflows are deferred. |
+| CUS-057, CUS-060, CUS-061 | Cancel an individual purchase or ticket before the departure instant. The seat becomes available immediately and companions retain their places. |
 
 ## 1. Discover and orient
 
 ### CUS-001 — Explore the destination catalogue
+
+**V1 scope — Included.**
 
 As a customer, I want to explore the destinations the company offers so that I can discover where I could travel before choosing a particular journey.
 
@@ -20,6 +29,8 @@ As a customer, I want to explore the destinations the company offers so that I c
 
 ### CUS-002 — Understand how to begin
 
+**V1 scope — Included.**
+
 As a customer visiting for the first time, I want to recognize the main ways to explore and arrange a journey so that I can proceed without learning unfamiliar terminology.
 
 **Need:** The starting point should feel understandable rather than requiring prior experience. **Origin:** E. **Priority:** P0. **Related:** CUS-069, CUS-070. **Decisions:** none.
@@ -31,6 +42,8 @@ As a customer visiting for the first time, I want to recognize the main ways to 
 - I can tell which actions only show more information and which actions advance a reservation or purchase.
 
 ### CUS-003 — Understand who will provide the journey
+
+**V1 scope — Requires clarification.**
 
 As a customer, I want clear information about the company and the service I am considering so that I can assess whether I trust the offer.
 
@@ -44,6 +57,8 @@ As a customer, I want clear information about the company and the service I am c
 
 ### CUS-004 — Explore before committing personal information
 
+**V1 scope — Included.**
+
 As a customer, I want to understand destinations and travel options before being asked for unnecessary personal details so that I can decide whether to continue.
 
 **Need:** Early barriers prevent me from evaluating whether the service suits me. **Origin:** P. **Priority:** P1. **Related:** CUS-020, CUS-025, CUS-026. **Decisions:** DEC-01, DEC-07, DEC-17.
@@ -55,6 +70,8 @@ As a customer, I want to understand destinations and travel options before being
 - I can decline to proceed and return to exploration without a misleading success message or hidden purchase.
 
 ### CUS-005 — Return to an option I was considering
+
+**V1 scope — Deferred.**
 
 As a customer comparing possibilities over time, I want to return to recently considered journeys so that I do not have to reconstruct every search.
 
@@ -70,6 +87,8 @@ As a customer comparing possibilities over time, I want to return to recently co
 
 ### CUS-006 — Find travel between my chosen places
 
+**V1 scope — Included.**
+
 As a customer, I want to search from an origin to a destination so that I can find journeys that actually take me where I need to go.
 
 **Need:** Similar place names and mistaken directions can lead to the wrong booking. **Origin:** E. **Priority:** P0. **Related:** CUS-001, CUS-007, CUS-046. **Decisions:** DEC-02, DEC-18.
@@ -81,6 +100,8 @@ As a customer, I want to search from an origin to a destination so that I can fi
 - An unsupported connection or invalid selection is explained with a way to correct it, not silently replaced with a different destination.
 
 ### CUS-007 — Search for dates and travel arrangements that suit me
+
+**V1 scope — Adapted.**
 
 As a customer, I want to express my intended dates and passenger needs so that the options reflect the journey I am planning.
 
@@ -94,6 +115,8 @@ As a customer, I want to express my intended dates and passenger needs so that t
 
 ### CUS-008 — Narrow and order the alternatives
 
+**V1 scope — Requires clarification.**
+
 As a customer, I want to filter and order journeys by factors that matter to me so that I can focus on suitable options instead of inspecting every result.
 
 **Need:** A large catalogue is difficult to evaluate without understandable controls. **Origin:** E. **Priority:** P1. **Related:** CUS-009, CUS-010, CUS-011. **Decisions:** DEC-02, DEC-18.
@@ -105,6 +128,8 @@ As a customer, I want to filter and order journeys by factors that matter to me 
 - Unavailable information is labeled as unknown rather than treated as a cheap, short or otherwise favorable value when ordering results.
 
 ### CUS-009 — Compare the real price
+
+**V1 scope — Included.**
 
 As a customer, I want to compare prices on the same understandable basis so that I can judge what I would actually pay.
 
@@ -118,6 +143,8 @@ As a customer, I want to compare prices on the same understandable basis so that
 
 ### CUS-010 — Understand the timetable and duration
 
+**V1 scope — Included.**
+
 As a customer, I want to understand departure, arrival and journey duration so that I can assess whether an option fits my plans.
 
 **Need:** Overnight travel, time-zone differences and stops can make a timetable easy to misread. **Origin:** E. **Priority:** P0. **Related:** CUS-011, CUS-013, CUS-046. **Decisions:** DEC-02, DEC-18.
@@ -129,6 +156,8 @@ As a customer, I want to understand departure, arrival and journey duration so t
 - Any known stops, connections or uncertainty affecting the timetable are explained before selection rather than hidden inside the apparent duration.
 
 ### CUS-011 — Find alternatives when my first choice is unavailable
+
+**V1 scope — Requires clarification.**
 
 As a customer with some flexibility, I want understandable alternatives when a search produces no suitable journey so that I can adjust my plans deliberately.
 
@@ -142,6 +171,8 @@ As a customer with some flexibility, I want understandable alternatives when a s
 
 ### CUS-012 — Evaluate service details and suitability
 
+**V1 scope — Requires clarification.**
+
 As a customer, I want to inspect the relevant features and conditions of a journey so that I can choose one suitable for my comfort and practical needs.
 
 **Need:** Price alone does not tell me whether the service is appropriate. **Origin:** P. **Priority:** P1. **Related:** CUS-003, CUS-048, CUS-049, CUS-050. **Decisions:** DEC-02, DEC-11, DEC-12.
@@ -153,6 +184,8 @@ As a customer, I want to inspect the relevant features and conditions of a journ
 - If a feature is essential to me, I can find how to clarify it before committing; no vehicle amenity or accessibility accommodation is assumed without confirmation.
 
 ### CUS-013 — Compare options without losing context
+
+**V1 scope — Requires clarification.**
 
 As a customer, I want to examine alternatives side by side or move between them without losing my search so that I can make a reasoned choice.
 
@@ -168,6 +201,8 @@ As a customer, I want to examine alternatives side by side or move between them 
 
 ### CUS-014 — Reserve for the intended travelling party
 
+**V1 scope — Adapted.**
+
 As a customer arranging travel for myself or others, I want the reservation to represent the right passengers and journeys so that nobody is unintentionally left out or assigned the wrong trip.
 
 **Need:** The person purchasing is not necessarily a passenger, and a party may have different needs. **Origin:** P. **Priority:** P0. **Related:** CUS-007, CUS-015, CUS-032, CUS-043. **Decisions:** DEC-04, DEC-05.
@@ -179,6 +214,8 @@ As a customer arranging travel for myself or others, I want the reservation to r
 - Before proceeding, I can see whether the requested party can travel together and explicitly decide what to do if only part can be accommodated.
 
 ### CUS-015 — Understand and choose my place
+
+**V1 scope — Included.**
 
 As a customer, I want to understand the seating options offered for a journey so that I can choose an appropriate place or know how it will be assigned.
 
@@ -192,6 +229,8 @@ As a customer, I want to understand the seating options offered for a journey so
 
 ### CUS-016 — Know whether my selection is reserved
 
+**V1 scope — Included.**
+
 As a customer, I want a clear outcome when I request a reservation so that I know whether the selected places are genuinely held for me.
 
 **Need:** Another person may choose the same option while I am deciding. **Origin:** E. **Priority:** P0. **Related:** CUS-015, CUS-017, CUS-038. **Decisions:** DEC-04, DEC-06.
@@ -203,6 +242,8 @@ As a customer, I want a clear outcome when I request a reservation so that I kno
 - If an option becomes unavailable, I receive a clear result and alternatives; I am not told that an unavailable or unapproved partial reservation succeeded.
 
 ### CUS-017 — Understand reservation expiry
+
+**V1 scope — Included.**
 
 As a customer, I want to know how long a reservation remains valid and what must happen before it expires so that I can decide whether I have time to continue.
 
@@ -216,6 +257,8 @@ As a customer, I want to know how long a reservation remains valid and what must
 
 ### CUS-018 — Reconsider or release a reservation
 
+**V1 scope — Included.**
+
 As a customer, I want to understand how to abandon or adjust a reservation before buying so that I can change my mind without accidentally purchasing or losing unrelated choices.
 
 **Need:** Back navigation and release are different actions with potentially different consequences. **Origin:** P. **Priority:** P1. **Related:** CUS-017, CUS-032, CUS-057. **Decisions:** DEC-04, DEC-05.
@@ -227,6 +270,8 @@ As a customer, I want to understand how to abandon or adjust a reservation befor
 - After release or an unsuccessful adjustment, I can see the actual remaining reservation state; previously released places are not presented as guaranteed.
 
 ### CUS-019 — Resume an interrupted reservation journey
+
+**V1 scope — Included.**
 
 As a customer, I want to recover an unfinished process after closing a page or losing connectivity so that I can continue safely without creating unintended duplicate reservations.
 
@@ -242,6 +287,8 @@ As a customer, I want to recover an unfinished process after closing a page or l
 
 ### CUS-020 — Understand whether an account is necessary
 
+**V1 scope — Adapted.**
+
 As a customer, I want to know whether I need an account or can continue as a guest so that I can choose an available path without unexpected barriers late in the journey.
 
 **Need:** Account requirements should be clear before I invest time in a purchase. **Origin:** P. **Priority:** P1. **Related:** CUS-004, CUS-021, CUS-044. **Decisions:** DEC-01, DEC-09.
@@ -253,6 +300,8 @@ As a customer, I want to know whether I need an account or can continue as a gue
 - Choosing an available access route preserves my valid travel selections or explains any expiry that occurred.
 
 ### CUS-021 — Create an account with understandable requirements
+
+**V1 scope — Included.**
 
 As a customer choosing to register, I want clear account-creation instructions so that I can complete them without guessing why my information is rejected.
 
@@ -266,6 +315,8 @@ As a customer choosing to register, I want clear account-creation instructions s
 
 ### CUS-022 — Sign in and understand access problems
 
+**V1 scope — Included.**
+
 As a returning customer, I want to access my account and understand failed attempts so that I can reach my journey information safely.
 
 **Need:** An access error should not leave me uncertain about my reservation or purchase. **Origin:** P. **Priority:** P0. **Related:** CUS-019, CUS-023, CUS-044. **Decisions:** DEC-01, DEC-15.
@@ -277,6 +328,8 @@ As a returning customer, I want to access my account and understand failed attem
 - If sign-in is required during a journey, I can return to the task and see its current state rather than assume a lost reservation or payment.
 
 ### CUS-023 — Recover lost access
+
+**V1 scope — Adapted.**
 
 As a customer who cannot use the usual sign-in method, I want a safe recovery path so that I can regain access to bookings and tickets.
 
@@ -290,6 +343,8 @@ As a customer who cannot use the usual sign-in method, I want a safe recovery pa
 
 ### CUS-024 — Keep personal and contact information accurate
 
+**V1 scope — Requires clarification.**
+
 As a customer, I want to review and correct my personal and contact details so that travel communications and relevant records reach the right person.
 
 **Need:** A simple typo can cause missed notices or problems with a passenger record. **Origin:** P. **Priority:** P1. **Related:** CUS-014, CUS-041, CUS-058. **Decisions:** DEC-05, DEC-10, DEC-13, DEC-17.
@@ -301,6 +356,8 @@ As a customer, I want to review and correct my personal and contact details so t
 - Restrictions or verification requirements are explained; changing a profile must not falsely imply that a previously issued passenger ticket was corrected.
 
 ### CUS-025 — Use a shared device without leaving private information exposed
+
+**V1 scope — Included.**
 
 As a customer using a shared or borrowed device, I want clear control over my access and retained information so that another person cannot casually see my travel or personal details.
 
@@ -316,6 +373,8 @@ As a customer using a shared or borrowed device, I want clear control over my ac
 
 ### CUS-026 — Understand an identification requirement before it blocks me
 
+**V1 scope — Included.**
+
 As a customer, I want to know why identification is requested and when it is required so that I can decide how to proceed and prepare the right information.
 
 **Need:** An unexpected request for sensitive documents undermines trust and may interrupt travel plans. **Origin:** E. **Priority:** P0. **Related:** CUS-004, CUS-017, CUS-030. **Decisions:** DEC-05, DEC-07, DEC-17.
@@ -327,6 +386,8 @@ As a customer, I want to know why identification is requested and when it is req
 - I can find help before submitting sensitive information; the explanation does not promise approval or document treatment that has not been agreed.
 
 ### CUS-027 — Know what evidence is acceptable
+
+**V1 scope — Requires clarification.**
 
 As a customer required to identify myself, I want clear document and quality requirements so that I can prepare acceptable evidence without repeated guesswork.
 
@@ -342,6 +403,8 @@ As a customer required to identify myself, I want clear document and quality req
 
 ### CUS-028 — Submit documents and know what was received
 
+**V1 scope — Included.**
+
 As a customer, I want to submit the intended identity evidence and receive an understandable acknowledgement so that I know whether the review can proceed.
 
 **Need:** A progress indicator alone does not tell me whether my complete submission was accepted. **Origin:** E. **Priority:** P0. **Related:** CUS-027, CUS-029, CUS-074. **Decisions:** DEC-07, DEC-17.
@@ -353,6 +416,8 @@ As a customer, I want to submit the intended identity evidence and receive an un
 - I can distinguish transfer in progress, submission received and identity approved, and can check the result after an uncertain connection without needlessly creating repeated submissions.
 
 ### CUS-029 — Follow verification progress
+
+**V1 scope — Included.**
 
 As a customer awaiting identity review, I want to understand its current status and the next expected action so that I can plan my booking without guessing.
 
@@ -366,6 +431,8 @@ As a customer awaiting identity review, I want to understand its current status 
 
 ### CUS-030 — Understand privacy and document control
 
+**V1 scope — Requires clarification.**
+
 As a customer providing sensitive evidence, I want to know how it is used, who may access it and what happens to it later so that I can make an informed decision about submitting it.
 
 **Need:** Identification should not require blind trust about sensitive information. **Origin:** P. **Priority:** P0. **Related:** CUS-025, CUS-026, CUS-076. **Decisions:** DEC-07, DEC-17.
@@ -377,6 +444,8 @@ As a customer providing sensitive evidence, I want to know how it is used, who m
 - I can understand the difference between removal of a document and retention of a review result, and any limits or effects of requesting removal under the eventual policy.
 
 ### CUS-031 — Correct a rejected verification or challenge an apparent mistake
+
+**V1 scope — Included.**
 
 As a customer whose identification was unsuccessful, I want an actionable explanation and a way to correct or question the outcome so that I am not trapped by an unexplained rejection.
 
@@ -392,6 +461,8 @@ As a customer whose identification was unsuccessful, I want an actionable explan
 
 ### CUS-032 — Review the complete purchase before committing
 
+**V1 scope — Adapted.**
+
 As a customer, I want a clear final review of the journey, passengers, places, price and conditions so that I can catch mistakes before agreeing to purchase.
 
 **Need:** Choices made across several steps must come together coherently at the point of commitment. **Origin:** E. **Priority:** P0. **Related:** CUS-009, CUS-014, CUS-033, CUS-034. **Decisions:** DEC-03, DEC-04, DEC-05, DEC-08, DEC-13.
@@ -403,6 +474,8 @@ As a customer, I want a clear final review of the journey, passengers, places, p
 - The final action clearly states its consequence; merely viewing the summary is not treated as agreement to a charge.
 
 ### CUS-033 — Make informed choices about terms and optional additions
+
+**V1 scope — Requires clarification.**
 
 As a customer, I want to understand material terms and choose optional additions deliberately so that the purchase reflects what I actually agreed to.
 
@@ -416,6 +489,8 @@ As a customer, I want to understand material terms and choose optional additions
 
 ### CUS-034 — Choose an available way to pay
 
+**V1 scope — Adapted.**
+
 As a customer, I want to see the supported payment choices and their relevant conditions so that I can choose one I can actually use.
 
 **Need:** A payment option is not useful if its costs, restrictions or timing are hidden until the last step. **Origin:** E. **Priority:** P0. **Related:** CUS-032, CUS-035, CUS-038. **Decisions:** DEC-03, DEC-08.
@@ -427,6 +502,8 @@ As a customer, I want to see the supported payment choices and their relevant co
 - If no available method suits me, I can find the next available option or assistance without an invented method or hidden commitment.
 
 ### CUS-035 — Complete payment with confidence
+
+**V1 scope — Adapted.**
 
 As a customer, I want understandable payment steps and reassurance about what I am authorizing so that I can complete the intended payment safely.
 
@@ -440,6 +517,8 @@ As a customer, I want understandable payment steps and reassurance about what I 
 
 ### CUS-036 — Decide what to do when the price changes
 
+**V1 scope — Requires clarification.**
+
 As a customer, I want any change to the amount or availability disclosed before I authorize it so that I can accept the new offer or reconsider.
 
 **Need:** A previously viewed price is not consent to a different charge. **Origin:** P. **Priority:** P0. **Related:** CUS-009, CUS-017, CUS-032. **Decisions:** DEC-03, DEC-04, DEC-08.
@@ -451,6 +530,8 @@ As a customer, I want any change to the amount or availability disclosed before 
 - If I decline or cannot proceed, I can understand what happens to the reservation and any already-started payment before choosing another option.
 
 ### CUS-037 — Recover from a rejected payment
+
+**V1 scope — Deferred.**
 
 As a customer whose payment was rejected, I want a clear explanation and safe next steps so that I can try an appropriate alternative without assuming I already have a ticket.
 
@@ -464,6 +545,8 @@ As a customer whose payment was rejected, I want a clear explanation and safe ne
 
 ### CUS-038 — Resolve an uncertain payment result
 
+**V1 scope — Adapted.**
+
 As a customer who sees a timeout or loses connection during payment, I want to discover the real outcome so that I do not pay twice or miss a valid purchase.
 
 **Need:** An interrupted screen is not proof of either payment success or failure. **Origin:** P. **Priority:** P0. **Related:** CUS-017, CUS-019, CUS-039, CUS-040. **Decisions:** DEC-04, DEC-08, DEC-09, DEC-15.
@@ -475,6 +558,8 @@ As a customer who sees a timeout or loses connection during payment, I want to d
 - If payment confirmation and reservation expiry occur around the same time, I receive an explicit resolution path for the money and journey; a paid-but-not-ticketed situation is not disguised as a completed trip purchase.
 
 ### CUS-039 — Avoid or resolve duplicate purchases and charges
+
+**V1 scope — Included.**
 
 As a customer, I want repeated clicks or retries to represent my original intent, and a way to report a genuine duplicate, so that a simple interaction mistake does not buy the same trip twice.
 
@@ -490,6 +575,8 @@ As a customer, I want repeated clicks or retries to represent my original intent
 
 ### CUS-040 — Understand whether my purchase has produced tickets
 
+**V1 scope — Adapted.**
+
 As a customer, I want to distinguish reservation, payment and ticket issuance so that I know whether I actually have what I need to travel.
 
 **Need:** A payment acknowledgement or reservation reference may not be a travel ticket. **Origin:** E. **Priority:** P0. **Related:** CUS-016, CUS-038, CUS-041, CUS-045. **Decisions:** DEC-08, DEC-09.
@@ -501,6 +588,8 @@ As a customer, I want to distinguish reservation, payment and ticket issuance so
 - If payment is acknowledged but tickets are not ready, I know how to check progress and obtain help without being asked to buy the same trip again.
 
 ### CUS-041 — Check the details on each issued ticket
+
+**V1 scope — Included.**
 
 As a customer, I want to inspect each ticket's travel and passenger details so that I can detect errors before they affect boarding.
 
@@ -514,6 +603,8 @@ As a customer, I want to inspect each ticket's travel and passenger details so t
 
 ### CUS-042 — Access a usable ticket when I need it
 
+**V1 scope — Adapted.**
+
 As a customer, I want a way to keep and present my ticket in an accepted format so that travelling does not depend on finding a particular email at the last moment.
 
 **Need:** Connectivity, battery or delivery issues can occur at departure. **Origin:** E. **Priority:** P0. **Related:** CUS-040, CUS-044, CUS-053. **Decisions:** DEC-09, DEC-11, DEC-15.
@@ -525,6 +616,8 @@ As a customer, I want a way to keep and present my ticket in an accepted format 
 - I can find what to do if I cannot display the usual format; offline or printed acceptance is not promised unless the operator supports it.
 
 ### CUS-043 — Give each companion the information needed to travel
+
+**V1 scope — Adapted.**
 
 As a customer buying for others, I want to share the appropriate tickets and instructions with those passengers so that they can travel without needing my entire account.
 
@@ -538,6 +631,8 @@ As a customer buying for others, I want to share the appropriate tickets and ins
 
 ### CUS-044 — Recover tickets when the original message is missing
 
+**V1 scope — Adapted.**
+
 As a customer, I want to recover an existing purchase if I lose its confirmation message or access route so that I do not have to buy the journey again.
 
 **Need:** Message delivery and personal access circumstances can fail independently of the purchase. **Origin:** P. **Priority:** P0. **Related:** CUS-020, CUS-023, CUS-042, CUS-075. **Decisions:** DEC-01, DEC-09, DEC-15.
@@ -549,6 +644,8 @@ As a customer, I want to recover an existing purchase if I lose its confirmation
 - If self-service recovery fails, I can contact support with the references I have without publicly exposing personal or payment information.
 
 ### CUS-045 — Resolve missing or inconsistent ticket issuance
+
+**V1 scope — Deferred.**
 
 As a customer whose expected tickets are incomplete or inconsistent, I want the affected items identified and a resolution path so that I can determine whether the travelling party is ready.
 
@@ -564,6 +661,8 @@ As a customer whose expected tickets are incomplete or inconsistent, I want the 
 
 ### CUS-046 — Find the exact departure and arrival locations
 
+**V1 scope — Deferred.**
+
 As a customer, I want clear location and timing instructions for my specific journey so that I can reach the right boarding point and plan my arrival.
 
 **Need:** A state or city name alone may not identify the terminal or pickup point. **Origin:** P. **Priority:** P0. **Related:** CUS-006, CUS-010, CUS-052. **Decisions:** DEC-02, DEC-11, DEC-18.
@@ -575,6 +674,8 @@ As a customer, I want clear location and timing instructions for my specific jou
 - If a platform or exact point is assigned later or changes, that uncertainty and how to obtain the latest information are clear.
 
 ### CUS-047 — Know what I and my companions must bring
+
+**V1 scope — Deferred.**
 
 As a customer, I want to know the documents and other prerequisites for travelling so that I do not arrive unprepared despite having purchased tickets.
 
@@ -588,6 +689,8 @@ As a customer, I want to know the documents and other prerequisites for travelli
 
 ### CUS-048 — Understand baggage conditions before departure
 
+**V1 scope — Deferred.**
+
 As a customer, I want clear baggage information and a way to clarify exceptional items so that I can pack appropriately and anticipate any cost or restriction.
 
 **Need:** Discovering an unexpected baggage restriction at boarding can derail a journey. **Origin:** P. **Priority:** P1. **Related:** CUS-012, CUS-032, CUS-050. **Decisions:** DEC-03, DEC-11, DEC-12.
@@ -599,6 +702,8 @@ As a customer, I want clear baggage information and a way to clarify exceptional
 - Unknown allowance or price information is explicitly incomplete, not displayed as unlimited or free.
 
 ### CUS-049 — Arrange accessibility assistance with a clear outcome
+
+**V1 scope — Deferred.**
 
 As a customer with accessibility needs, I want to explain the assistance or accommodation I require and know whether it is confirmed so that I can judge whether I can travel safely and comfortably.
 
@@ -612,6 +717,8 @@ As a customer with accessibility needs, I want to explain the assistance or acco
 
 ### CUS-050 — Clarify exceptional travelling circumstances
 
+**V1 scope — Deferred.**
+
 As a customer travelling with dependents, an animal or another special circumstance, I want the relevant eligibility and preparation requirements so that I can determine whether the journey is suitable.
 
 **Need:** General instructions may not cover the people or items I am responsible for. **Origin:** P. **Priority:** P1. **Related:** CUS-014, CUS-047, CUS-048, CUS-049. **Decisions:** DEC-05, DEC-11, DEC-12.
@@ -623,6 +730,8 @@ As a customer travelling with dependents, an animal or another special circumsta
 - Where policy is unspecified, I am directed to clarification; acceptance of animals, unaccompanied minors or particular items is not presumed.
 
 ### CUS-051 — Receive and control useful travel communications
+
+**V1 scope — Adapted.**
 
 As a customer, I want relevant journey updates through the available contact channels, with understandable communication choices, so that I can prepare without being overwhelmed or missing important changes.
 
@@ -638,6 +747,8 @@ As a customer, I want relevant journey updates through the available contact cha
 
 ### CUS-052 — Orient myself at departure
 
+**V1 scope — Deferred.**
+
 As a passenger, I want to identify the correct service and boarding location on the day of travel so that I do not miss or board the wrong vehicle.
 
 **Need:** A busy terminal or changed platform can make otherwise correct tickets difficult to use. **Origin:** P. **Priority:** P0. **Related:** CUS-046, CUS-049, CUS-054. **Decisions:** DEC-11, DEC-12, DEC-18.
@@ -649,6 +760,8 @@ As a passenger, I want to identify the correct service and boarding location on 
 - If live boarding information is unavailable, I am told where to verify it rather than shown a fabricated platform, vehicle or status.
 
 ### CUS-053 — Present my ticket and resolve boarding problems
+
+**V1 scope — Deferred.**
 
 As a passenger, I want to know how to present my entitlement and obtain help if it cannot be accepted so that a display or record problem can be addressed appropriately.
 
@@ -662,6 +775,8 @@ As a passenger, I want to know how to present my entitlement and obtain help if 
 
 ### CUS-054 — Understand delays and operator-initiated changes
 
+**V1 scope — Deferred.**
+
 As a customer affected by a delay, cancellation or service change, I want clear current information and my available next steps so that I can reorganize my journey.
 
 **Need:** A changed service can affect connections, pickup arrangements and the whole travelling party. **Origin:** P. **Priority:** P0. **Related:** CUS-051, CUS-052, CUS-061, CUS-062. **Decisions:** DEC-10, DEC-11, DEC-13, DEC-14, DEC-18.
@@ -674,6 +789,8 @@ As a customer affected by a delay, cancellation or service change, I want clear 
 
 ### CUS-055 — Get time-sensitive help during a travel problem
 
+**V1 scope — Deferred.**
+
 As a passenger facing a missed departure, denied boarding or another urgent travel problem, I want to find the appropriate help quickly so that I can understand my options at that moment.
 
 **Need:** Generic help pages are insufficient when the journey is happening now. **Origin:** P. **Priority:** P0. **Related:** CUS-053, CUS-054, CUS-065, CUS-075. **Decisions:** DEC-11, DEC-13, DEC-15.
@@ -685,6 +802,8 @@ As a passenger facing a missed departure, denied boarding or another urgent trav
 - If an issue is a safety emergency, ordinary booking support is not represented as an emergency service; appropriate operator-provided emergency guidance must be validated before publication.
 
 ### CUS-056 — Understand progress and arrival information
+
+**V1 scope — Deferred.**
 
 As a passenger or customer coordinating an arrival, I want the journey information that is actually available so that I can plan the next part of the trip without relying on an invented live status.
 
@@ -700,6 +819,8 @@ As a passenger or customer coordinating an arrival, I want the journey informati
 
 ### CUS-057 — Learn my options before requesting a change
 
+**V1 scope — Adapted.**
+
 As a customer whose plans have changed, I want to understand the applicable modification and cancellation conditions so that I can decide what action is worthwhile.
 
 **Need:** Eligibility and cost may depend on the particular ticket and timing. **Origin:** E. **Priority:** P0. **Related:** CUS-033, CUS-059, CUS-060, CUS-062. **Decisions:** DEC-13, DEC-14.
@@ -711,6 +832,8 @@ As a customer whose plans have changed, I want to understand the applicable modi
 - If the rule cannot be determined automatically, I receive a clarification path rather than an invented eligibility decision or guaranteed refund.
 
 ### CUS-058 — Correct a passenger or ticket detail
+
+**V1 scope — Deferred.**
 
 As a customer who discovers an incorrect passenger detail, I want to understand whether and how it can be corrected so that I can resolve the issue before travel.
 
@@ -724,6 +847,8 @@ As a customer who discovers an incorrect passenger detail, I want to understand 
 
 ### CUS-059 — Change a journey with an informed decision
 
+**V1 scope — Deferred.**
+
 As a customer eligible to change travel plans, I want to compare the replacement and its consequences before confirming so that I do not give up a valid journey unintentionally.
 
 **Need:** A change may affect fare, dates, places, companions and existing ticket validity. **Origin:** E. **Priority:** P0. **Related:** CUS-032, CUS-057, CUS-061. **Decisions:** DEC-03, DEC-05, DEC-06, DEC-13, DEC-14.
@@ -735,6 +860,8 @@ As a customer eligible to change travel plans, I want to compare the replacement
 - An accepted change explains which ticket to use and which previous entitlement is no longer valid; no unstated seat or group guarantee is carried over.
 
 ### CUS-060 — Cancel deliberately and understand the result
+
+**V1 scope — Adapted.**
 
 As a customer who no longer wants to travel, I want to understand and confirm a permitted cancellation so that I know which travel rights I am giving up and what happens next.
 
@@ -748,6 +875,8 @@ As a customer who no longer wants to travel, I want to understand and confirm a 
 
 ### CUS-061 — Handle a change affecting only part of a booking
 
+**V1 scope — Adapted.**
+
 As a customer responsible for several passengers or journeys, I want to understand the effect of changing only part of the booking so that unaffected travellers and trips are not accidentally disrupted.
 
 **Need:** One person's changed plans need not be mistaken for a request to change everyone else's journey. **Origin:** P. **Priority:** P1. **Related:** CUS-014, CUS-054, CUS-059, CUS-060. **Decisions:** DEC-05, DEC-13, DEC-14.
@@ -759,6 +888,8 @@ As a customer responsible for several passengers or journeys, I want to understa
 - The resulting summary distinguishes changed, cancelled, pending and unaffected items; unsupported partial action leads to clarification rather than a hidden whole-booking change.
 
 ### CUS-062 — Track a refund and resolve a discrepancy
+
+**V1 scope — Deferred.**
 
 As a customer with a refund request or entitlement, I want to understand its amount, status and expected handling so that I can follow up without confusing approval with receipt of funds.
 
@@ -774,6 +905,8 @@ As a customer with a refund request or entitlement, I want to understand its amo
 
 ### CUS-063 — Find my past and upcoming purchases
 
+**V1 scope — Included.**
+
 As a customer, I want to find my journey and purchase records so that I can review details and start an appropriate follow-up without reconstructing the transaction.
 
 **Need:** A completed trip may still require receipts, assistance or a correction inquiry. **Origin:** P. **Priority:** P1. **Related:** CUS-044, CUS-064, CUS-065. **Decisions:** DEC-01, DEC-09, DEC-17.
@@ -785,6 +918,8 @@ As a customer, I want to find my journey and purchase records so that I can revi
 - Access remains limited to authorized records, and any retention or guest-retrieval limitation is explained rather than making an unavailable record appear never to have existed.
 
 ### CUS-064 — Obtain a purchase receipt or request an invoice
+
+**V1 scope — Deferred.**
 
 As a customer needing proof of expenditure, I want the available receipt or invoice process explained so that I can obtain the correct document for my purpose.
 
@@ -798,6 +933,8 @@ As a customer needing proof of expenditure, I want the available receipt or invo
 
 ### CUS-065 — Raise and follow a service issue
 
+**V1 scope — Deferred.**
+
 As a customer with an unresolved purchase or travel problem, I want a traceable assistance request so that I know it has been received and can follow its progress.
 
 **Need:** Repeating the same explanation without a reference makes resolution uncertain and frustrating. **Origin:** E. **Priority:** P0. **Related:** CUS-045, CUS-055, CUS-062, CUS-075. **Decisions:** DEC-15, DEC-17.
@@ -809,6 +946,8 @@ As a customer with an unresolved purchase or travel problem, I want a traceable 
 - If a request appears unresolved or is closed without addressing my concern, I can find the applicable follow-up or escalation route without an invented response-time guarantee.
 
 ### CUS-066 — Report a lost item
+
+**V1 scope — Deferred.**
 
 As a passenger who may have left an item behind, I want to contact the appropriate lost-property process so that I can provide useful journey details and learn whether recovery is possible.
 
@@ -822,6 +961,8 @@ As a passenger who may have left an item behind, I want to contact the appropria
 
 ### CUS-067 — Provide feedback without confusing it with a help request
 
+**V1 scope — Deferred.**
+
 As a customer, I want to share feedback about my experience and understand whether it will receive a response so that I choose the right route for a suggestion or an unresolved complaint.
 
 **Need:** A satisfaction rating must not silently replace a request needing action. **Origin:** P. **Priority:** P2. **Related:** CUS-065, CUS-068, CUS-076. **Decisions:** DEC-15, DEC-17.
@@ -833,6 +974,8 @@ As a customer, I want to share feedback about my experience and understand wheth
 - Giving a low rating does not hide the route to assistance, and declining feedback does not prevent access to tickets, receipts or an existing request.
 
 ### CUS-068 — Plan another journey from a previous experience
+
+**V1 scope — Deferred.**
 
 As a returning customer, I want to use a past journey as a starting point so that I can arrange similar travel without mistaking old details for a current offer.
 
@@ -848,6 +991,8 @@ As a returning customer, I want to use a past journey as a starting point so tha
 
 ### CUS-069 — Navigate predictably and keep my place
 
+**V1 scope — Included.**
+
 As a customer, I want consistent navigation and a clear sense of progress so that I can move through the journey as confidently as in a familiar service.
 
 **Need:** Losing context or not knowing what happens next increases mistakes. **Origin:** E. **Priority:** P0. **Related:** CUS-002, CUS-013, CUS-032. **Decisions:** none.
@@ -859,6 +1004,8 @@ As a customer, I want consistent navigation and a clear sense of progress so tha
 - Actions that lose work, release places, commit money or change travel rights disclose that consequence before I take them; a navigation control does not conceal a different action.
 
 ### CUS-070 — Understand language, labels and status
+
+**V1 scope — Included.**
 
 As a customer, I want clear, consistent explanations in the language of the experience so that I do not need technical knowledge to understand my journey.
 
@@ -872,6 +1019,8 @@ As a customer, I want clear, consistent explanations in the language of the expe
 
 ### CUS-071 — Open contextual explanations when I need them
 
+**V1 scope — Included.**
+
 As a customer, I want to open a nearby explanation of an unfamiliar field, term or option so that I can understand it without abandoning my task.
 
 **Need:** Help should be available at the point of uncertainty, including for people who do not use a mouse. **Origin:** E. **Priority:** P1. **Related:** CUS-002, CUS-070, CUS-073, CUS-075. **Decisions:** none.
@@ -883,6 +1032,8 @@ As a customer, I want to open a nearby explanation of an unfamiliar field, term 
 - Essential price, commitment, eligibility and deadline information remains visible outside the tooltip. Longer explanations offer an appropriate detail/help route rather than hiding necessary reading in an awkward popup.
 
 ### CUS-072 — Use the journey comfortably on different screens
+
+**V1 scope — Included.**
 
 As a customer using a phone, tablet or larger screen, I want readable information and usable controls so that I can complete the same travel tasks without avoidable obstacles.
 
@@ -896,6 +1047,8 @@ As a customer using a phone, tablet or larger screen, I want readable informatio
 
 ### CUS-073 — Complete the journey with accessible interaction
 
+**V1 scope — Included.**
+
 As a customer using a keyboard or assistive technology, or with visual or motor access needs, I want to perceive and operate the journey so that I can make the same informed decisions as other travellers.
 
 **Need:** Access to essential travel tasks must not depend on a single interaction method or perception ability. **Origin:** P. **Priority:** P0. **Related:** CUS-015, CUS-028, CUS-049, CUS-071, CUS-072. **Decisions:** DEC-04, DEC-12.
@@ -907,6 +1060,8 @@ As a customer using a keyboard or assistive technology, or with visual or motor 
 - Timed interactions explain their deadline and any available assistance or accommodation; accessibility needs do not imply an unapproved reservation extension, but must have a clear route for help.
 
 ### CUS-074 — Understand loading, errors and recovery
+
+**V1 scope — Included.**
 
 As a customer, I want to understand whether information is loading, unavailable or awaiting an outcome so that I can recover without losing work or repeating a consequential action.
 
@@ -920,6 +1075,8 @@ As a customer, I want to understand whether information is loading, unavailable 
 
 ### CUS-075 — Reach appropriate help from any stage
 
+**V1 scope — Adapted.**
+
 As a customer who cannot resolve a question alone, I want a discoverable path to relevant help so that I can continue without searching unrelated pages or repeating unnecessary details.
 
 **Need:** Contextual explanations cannot answer every personal or time-sensitive question. **Origin:** E. **Priority:** P0. **Related:** CUS-023, CUS-031, CUS-055, CUS-065, CUS-071. **Decisions:** DEC-15, DEC-17.
@@ -932,6 +1089,8 @@ As a customer who cannot resolve a question alone, I want a discoverable path to
 
 ### CUS-076 — Control privacy and optional communications
 
+**V1 scope — Adapted.**
+
 As a customer, I want understandable privacy choices and control over optional communications so that using the travel service does not require accepting unrelated uses of my information.
 
 **Need:** Booking, identity evidence, companion information and marketing have different purposes. **Origin:** P. **Priority:** P0. **Related:** CUS-025, CUS-030, CUS-033, CUS-043, CUS-051. **Decisions:** DEC-10, DEC-17.
@@ -941,59 +1100,3 @@ As a customer, I want understandable privacy choices and control over optional c
 - I can understand why information is requested, whether it is necessary, and where to ask about access, correction or deletion under the eventual policy.
 - Optional communication choices are distinguishable from essential journey notices and can be reviewed without obscuring existing bookings or support requests.
 - Before closing an account or requesting data removal, I can understand any effect on outstanding travel and records that must remain; no unsupported promise of immediate or complete deletion is made.
-
-## Open business and service decisions
-
-These questions require product/business agreement and, where appropriate, operational validation. They are not implementation instructions or assertions about current policy. A provisional priority does not answer them. Resolve the relevant decision before interpreting a conditional story as a delivery commitment.
-
-| ID | Decision needed | Customer consequence |
-| --- | --- | --- |
-| DEC-01 | Which tasks require an account? Is guest purchasing available? How are guests, returning users and lost-access cases recognized safely? | Access should not become an unexpected obstacle or prevent purchase recovery. |
-| DEC-02 | What constitutes the customer-visible catalogue? Which locations, directions, services, operators, journey types and service details are offered and verifiable? | Exploration must not imply connections, amenities or departures that are not offered. |
-| DEC-03 | How are fares, currencies, mandatory charges, extras and any discounts presented? When, if ever, is a quoted price protected? | Customers need comparable prices and explicit agreement to changed amounts. |
-| DEC-04 | What creates a reservation, how long is it valid, what is protected, and what happens during edits, expiry, identification or uncertain payment? Are party allocations indivisible or can a customer explicitly accept a partial alternative? | The customer needs a truthful account of what is held and what remains at risk. No duration is imported from another specification. |
-| DEC-05 | What passenger information and categories are necessary? What are the rules for purchasing for others, dependents, group travel, contact responsibility and linked journeys? | Passenger entitlement and the purchaser's responsibilities must be clear. |
-| DEC-06 | Is seating chosen or assigned? Which layouts/features and adjacency can be confirmed? What restrictions, fees or changes apply? | A preferred place must not be misrepresented as a guaranteed assignment. |
-| DEC-07 | Who must identify themselves, why and when? What evidence, alternatives, review/retry process, communication and document-retention rules apply? | Customers must know how to comply and what to expect without invented document rules or approval deadlines. |
-| DEC-08 | Which payment methods and currencies are offered? How are authorization, settlement, pending/unknown results, retries and duplicates resolved? How do these affect reservation and issuance? | No customer should be told to pay again merely because the outcome is uncertain. |
-| DEC-09 | When are tickets issued, in which accepted formats, and how are they recovered or shared? What happens after partial or delayed issuance? | A receipt, payment acknowledgement and usable ticket must remain distinguishable. |
-| DEC-10 | Which communication channels exist, which notices are essential and who receives updates in a group purchase? What can customers control? | Critical information should remain discoverable without assuming a message was delivered. |
-| DEC-11 | What are the actual terminal, boarding, identification, baggage and on-journey rules? What disruption information is available? | Preparation and boarding guidance must be specific and operationally accurate. |
-| DEC-12 | What accessibility assistance and exceptional-travel arrangements can be supported, how are they requested and confirmed, and what alternatives exist? | An assistance request must not be mistaken for guaranteed accommodation. |
-| DEC-13 | What corrections, transfers, modifications and cancellations are allowed, for whom, by when and at what cost? How do operator changes and partial bookings differ? | Customers need to know consequences before giving up or changing travel rights. |
-| DEC-14 | When is a refund eligible, how is it calculated/returned, what statuses and timing estimates can be published, and how are disputes handled? | Cancelling or receiving an approval does not alone mean funds have been received. |
-| DEC-15 | Which help channels, operating hours, response expectations, escalations and lost-property processes exist? What is the validated guidance for urgent travel issues? | Help must be reachable and honest about its ability to act; no unsupported service-level promise. |
-| DEC-16 | Which receipts/invoices are available or required in the business process? What request, correction and delivery rules apply? | Customers need the correct expenditure document without invented fiscal requirements. |
-| DEC-17 | What data is necessary, retained, shared or removable for each purpose, and what controls/contact paths are available? What happens to active journeys on account closure? | Privacy choices must be understandable, purpose-specific and compatible with unresolved travel obligations. |
-| DEC-18 | What date/time conventions and current timetable/status information can be supplied? How are uncertain, estimated or changed times communicated? | A device time, published schedule and operational estimate must not be confused. |
-
-## Coverage and validation notes
-
-| Requested need | Stories that make it observable |
-| --- | --- |
-| Explore the whole offered catalogue and understand options | CUS-001, CUS-006–013 |
-| Compare prices, schedules and relevant detail | CUS-009, CUS-010, CUS-012, CUS-013, CUS-032 |
-| Familiar, intuitive navigation with contextual explanations | CUS-002, CUS-069–075 |
-| Reserve and know whether selections are protected | CUS-014–019 |
-| Identification from explanation through correction/privacy | CUS-026–031 |
-| Purchase/payment with uncertainty and duplicate recovery | CUS-032–039 |
-| Ticket issuance, access, sharing and recovery | CUS-040–045 |
-| Preparation, boarding and in-journey needs | CUS-046–056 |
-| Changes, cancellations and refunds | CUS-057–062 |
-| Post-purchase and post-travel attention | CUS-063–068, CUS-075 |
-| Individual/group travel and purchaser/passenger distinction | CUS-007, CUS-014, CUS-043, CUS-047, CUS-061 |
-| Different digital experience, accessibility and privacy needs | CUS-002, CUS-025, CUS-049, CUS-070–076 |
-
-The following are proposed end-to-end walkthroughs for later customer/design validation, **not tests executed during this documentation task**:
-
-- A first-time visitor with no chosen destination explores, compares and understands the final amount before making a purchase decision.
-- A purchaser who will not travel arranges tickets for companions and shares only their relevant travel information.
-- A keyboard or assistive-technology user searches, opens contextual help, selects an offered place and understands a reservation deadline.
-- A mobile customer loses connectivity during payment, recovers the outcome and obtains tickets without an unintended second charge.
-- A customer receives an identification rejection, understands the correction path and sees how the waiting period affects any reservation.
-- A customer with acknowledged payment but missing tickets obtains a traceable resolution instead of a misleading purchase-success screen.
-- A passenger faces an operator change, identifies the affected journey and understands the actual change/cancellation/refund options.
-- A group purchaser requests a partial change, reviews its impact and tracks any resulting refund separately from ticket validity.
-- A customer cannot find an old confirmation, recovers the purchase and follows a post-travel issue through the appropriate assistance process.
-
-No customer interviews, usability sessions, accessibility audit, payment exercise, document upload, software behavior test or legal-policy review was performed for this catalogue. Its completion means the Markdown needs, criteria, references and coverage have been reviewed, not that any proposed service has been implemented or commercially approved.

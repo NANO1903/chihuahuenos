@@ -1,16 +1,12 @@
-# Customer experience: the complete travel journey
+# Customer experience
 
-Status: **proposed customer requirements, not implemented functionality**. Prepared on 2026-11-27 from the project owner's request to describe the passenger's needs from initial exploration through post-purchase and post-travel assistance.
+Read the [v1 service decisions](v1-service-decisions.md) for agreed policy, deferred services, open details and acceptance walkthroughs. The [customer stories](user-stories.md) preserve the wider journey and show each story’s v1 scope.
 
-Read the [user stories](user-stories.md) for observable outcomes and the [open decisions](user-stories.md#open-business-and-service-decisions) for policies that still require agreement. Return to the [project overview](../../README.md) for repository context.
+## V1 journey
 
-## Purpose and independence
+Browse active trips publicly → sign in to buy → obtain registration identity approval → confirm passenger count → hold seats individually → complete no-charge checkout per trip → enter passenger names → receive tickets. Recover live holds in My cart and completed purchases awaiting names in My tickets. Individual cancellation closes at departure.
 
-The starting point is a person trying to travel, not a database table, an endpoint, a component or an existing implementation. This catalogue describes what customers need to understand, accomplish and recover from. It does not prescribe how the software stores data or delivers those outcomes.
-
-The owner explicitly requested a full journey: discovery, comparison, reservation, identification, purchase, payment, ticket issuance, travel and subsequent assistance. Easy, familiar navigation and clickable explanations were also explicit requests. More detailed situations in this catalogue are proposals for validation; no customer interviews, analytics, usability studies or observed conversion results are claimed.
-
-The catalogue is a broad discovery baseline, not a claim that every possible traveller need has been researched. Existing technical specifications do not constrain these stories. For example, payment and refunds are customer needs here regardless of whether an earlier delivery increment included charging. New commercial commitments are not inferred from the presence of a story.
+DEC-01–06, DEC-08–10, DEC-13 and DEC-18 have agreed v1 rules. DEC-07 settles registration and manual review with evidence requirements still open. DEC-11–12 and DEC-14–17 are deferred for v1.
 
 ## Customer contexts
 
@@ -20,7 +16,7 @@ The purchaser and the passenger may be different people. A travelling companion 
 
 ## Journey map
 
-Customers can revisit stages, leave and return, or seek help at any point. Identification belongs wherever an agreed policy requires it; this map does not impose a particular gate or sequence for it.
+Customers can revisit stages, leave and return, or seek help at any point. Registration is the identity submission point in v1.
 
 | Stage | Customer question | Desired outcome | Stories |
 | --- | --- | --- | --- |
@@ -48,17 +44,3 @@ Customers can revisit stages, leave and return, or seek help at any point. Ident
 - **Acceptance:** Observable conditions written in customer language. They describe future outcomes, not tests that have been executed.
 - **Alternatives and recovery:** Include failure, ambiguity, interruption or absence of an option where meaningful. A missing commercial service must be explained honestly; it must not be represented by a nonfunctional action.
 - **Related stories and decisions:** Each story identifies related needs and any unresolved business rule. References do not prescribe an implementation sequence.
-
-An open decision is not permission to invent a policy. Where availability, eligibility, cost, required documents, timing or channels are unknown, stories require clear disclosure of the eventual agreed rule. Conditional criteria must not be silently treated as proof that the rule or service already exists. Unconditional needs such as understandable status, truthful prices and recoverability remain visible even while policy is unresolved.
-
-## Boundaries and use
-
-This work contains no schema, API, component design, wireframes, executable examples, installation instructions or implementation. It does not amend commercial terms or promise payment methods, discounts, refund rights, review deadlines, assistance services or support operating hours. There is no fixed reservation duration or document format imposed by an earlier technical proposal.
-
-Business owners should resolve the decision register and validate priorities with customers. Later design work should trace solutions back to these needs; it should not rewrite customer needs merely to match an existing implementation. Delivery teams can derive tests from the criteria after the relevant rules are agreed, but no software acceptance is claimed here.
-
-## Documentation review
-
-The completion review covers all twelve stages, explicit-request coverage, stable IDs, decision references, navigation links, distinctions between reservation/payment/ticket states, and recovery paths. The only delivery artifacts are Markdown documents and a project-index link. Runtime, payment, document-upload, accessibility and usability tests are outside this documentation task and have not been performed.
-
-Document checks performed on 2026-11-27 confirmed 76 uniquely identified stories, three acceptance criteria per story (228 total), complete story metadata, twelve journey stages and eighteen uniquely defined decision records. All story/decision references resolve. Relative-path and heading-anchor checks passed for the project README and documentation, including the new catalogue. These checks validate document structure and navigation; they do not validate business feasibility or software behavior.
