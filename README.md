@@ -14,6 +14,8 @@ The [customer-experience catalogue](documentation/customer-experience/README.md)
 
 Read the [employee experience catalogue](documentation/employee-experience/README.md) for registration review and travel catalogue management.
 
+See the [admin experience catalogue](documentation/admin-experience/README.md) for staff management permissions and inherited employee duties.
+
 ## Startup
 
 Use Node 22 (22.13 or newer), pnpm 11.21.0, and Docker Compose v2. Enable Corepack with `corepack enable` if using its package-manager shims. From this directory:
