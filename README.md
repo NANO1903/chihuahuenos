@@ -1,5 +1,7 @@
 # Chihuahueños
 
+Start with the [agent quick reference](documentation/QUICK_REFERENCE.md) to locate requirements, source code, configuration and verification evidence.
+
 Ticket-purchasing project for Chihuahueños S.A. de C.V. Nest lives at the repository root and Next 14 in `frontend/`. Both use **pnpm**, one workspace, and one root lockfile.
 
 ## Increment 1
