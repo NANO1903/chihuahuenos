@@ -6,7 +6,7 @@ See the [permissions matrix](README.md). Staff management criteria apply to the 
 
 ### ADM-001 — Find a staff member
 
-**Proposed.** As an admin, I want to locate a staff member before making a change so that I act on the intended person.
+**Confirmed.** As an admin, I want to locate a staff member before making a change so that I act on the intended person.
 
 I can distinguish people with similar names and see their current staff role before opening a profile. A search with no matching active staff shows an empty result.
 
@@ -20,7 +20,7 @@ Related requirements — EMP-001, EMP-006.
 
 ### ADM-003 — Recognize a possible duplicate
 
-**Proposed.** As an admin, I want to see when a proposed profile may already exist so that I can resolve the ambiguity before granting access.
+**Confirmed.** As an admin, I want to see when a proposed profile may already exist so that I can resolve the ambiguity before granting access.
 
 A possible match lets me inspect the existing staff record. Abandoning creation leaves its details and role intact.
 
@@ -64,17 +64,19 @@ Related requirements — EMP-005, DEC-07.
 
 ### ADM-009 — Preview a privilege change
 
-**Proposed.** As an admin, I want to check the target and consequences before changing access so that I can catch a mistaken selection.
+**Confirmed.** As an admin, I want to check the target and consequences before changing access so that I can catch a mistaken selection.
 
 Before applying the action I can identify the person, current role and resulting permissions. For removal I can see its effect on unfinished reviews. Backing out preserves access and claims.
 
 Related requirements — EMP-005.
 
-### ADM-010 — Recover from competing profile edits
+### ADM-010 — Claim exclusive editing access to a staff profile
 
-**Proposed.** As an admin, I want to see when another admin has changed a profile so that I can reconsider my edit.
+**Confirmed.** As an admin, I want opening a staff profile for editing to reserve it for me so that two admins cannot submit competing changes.
 
-If two admins edit the same details, the later attempt identifies the conflict and shows the current record. An older view cannot silently restore a removed role or overwrite the first change.
+- Opening the editor immediately marks the profile **Editing**. If two admins open it for editing simultaneously, exactly one gains edit access.
+- While the profile is marked **Editing**, other admins see its status and cannot open its editor or submit changes from an older view. They can still edit other available profiles.
+- Saving successfully or explicitly cancelling the edit releases the profile. The next editor sees the latest saved details. Recovery of an abandoned edit remains an open policy decision.
 
 ## Inherited employee duties
 
@@ -106,6 +108,7 @@ Related requirements — EMP-010, EMP-011, EMP-012, EMP-013, DEC-04, DEC-08, DEC
 
 | Exercise | Expected observation |
 | --- | --- |
+| Have two admins open the same staff profile for editing simultaneously. After the first editor saves, have the other retry. | Only one admin gains edit access. The other sees **Editing** and cannot submit changes until they acquire the released profile with its updated details. |
 | Create an employee and an admin, then attempt staff management with each account. | Only the admin can manage staff. Both can claim pending reviews. |
 | Promote the employee and demote them again while signed in. | Staff management becomes available immediately and is withdrawn immediately. Employee duties continue. |
 | Try self-removal and self-demotion with two active admins. Then have each attempt to remove the other simultaneously. | Both self-directed changes are refused. Concurrent removals preserve at least one active admin. |
