@@ -4,7 +4,7 @@ Employees review registration evidence and maintain the travel offer that custom
 
 | Workflow | Employee authority | Customer consequence |
 | --- | --- | --- |
-| Pending registration → manual review → decision | Inspect the evidence associated with the applicant and approve or reject the submission. Only the customer may modify or erase their own account. Account deletion is a permission boundary, not a claim of delivered functionality. | Pending and rejected applicants may sign in and browse. Approval allows the buyer to reserve. |
+| Pending registration → In revision (one reviewer per applicant) → decision | Inspect the evidence associated with the applicant and approve or reject the submission. Only the customer may modify or erase their own account. Account deletion is a permission boundary, not a claim of delivered functionality. | Pending and rejected applicants may sign in and browse. Approval allows the buyer to reserve. |
 | Rejected submission → correction → fresh review | Explain the correction and review the evidence the customer resubmits. | Results appear within the system. Verification applies to the registering buyer, including when buying for passengers who have no accounts. |
 | States → directional routes → scheduled trips → open sales | Configure the offer, final fare and numbered inventory before the first reservation. | Customers discover active trips and see local departure and arrival times. |
 | First reservation → protected trip → close new sales | Preserve the itinerary, fare and inventory. Employees can close sales. Customer ticket cancellations belong to the purchaser. | Existing buyers retain their holds until the original deadlines and retain access to purchases and history. |
