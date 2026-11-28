@@ -1,104 +1,57 @@
 # Frontend data consumption
 
-Status: **proposed; not implemented**. This document specifies how Next 14 will consume [backend contracts](backend-contracts.md), not component code or visual mockups. Persisted truth belongs to the [database model](database.md).
-
-## Current implementation
-
-[Home in frontend/app/page.tsx](../../frontend/app/page.tsx) currently maps a local four-route array into a Spanish coming-soon page. It does not fetch routes, select seats, submit identity files or confirm tickets. The target keeps Spanish user-facing text but replaces that array with backend catalog data. Documentation remains English.
+Status: **proposed**. These flows use the [v1 backend contracts](backend-contracts.md). The current [Spanish home page](../../frontend/app/page.tsx) presents a coming-soon screen and a local list of routes. The target catalogue comes from the API.
 
 ## Data boundaries
 
-| Layer | Owns | Must not own |
-| --- | --- | --- |
-| PostgreSQL | Catalog, inventory, allocation, immutable confirmations/tickets, identity/review metadata and command results | Browser drafts or file bytes. |
-| Nest backend | Authorization, projections, exact pricing, eligibility, database-time expiry, transactions and private S3 access | Trust in browser-supplied owner, price, state or expiration. |
-| Next server | Initial public catalog rendering and optional authorized request forwarding | A second inventory store, cached private responses across users or independently computed purchase success. |
-| Browser | Current filters, provisional seat selections, unsubmitted passenger names, bounded file selection and pending-command recovery references | Database/S3 credentials, raw ORM objects, authoritative availability, approval decisions or payment state. |
+| Layer | Responsibility |
+| --- | --- |
+| PostgreSQL and Nest | Catalogue, live allocations, checkout, identity and staff permissions, ticket validity and database-time cutoffs. |
+| Next server | Public rendering and optional authenticated forwarding with the caller’s session, command key and CSRF protection. Prevent shared caching of private data. |
+| Browser | Filters, form inputs, display timers, accessibility feedback and recovery references. Resolve uncertain outcomes through API reads or matching command replays. |
 
-Use `/v1` projections exactly as defined; do not generate UI types from inherited ORM relations. UUIDs identify resources; route labels and array positions are display values. Format decimal-string prices as MXN without using floating-point totals to determine the order. Display the server-provided total at confirmation. Render trip instants in displayTimeZone with an explicit zone label; do not silently replace it with the browser's zone.
-
-For this first version, all catalog, availability and authenticated requests bypass framework/browser caches; private data must never enter shared static output. If Next forwards authenticated calls, preserve the user's session, command key and CSRF requirements, and return private no-store responses. It must not use an administrative service identity on the user's behalf. Actual environment URL wiring is implementation work, not a new endpoint or secret in this document.
-
-Persist at most resource IDs, command keys and normalized booking retry inputs in session-scoped browser storage. Confirmation retry input can contain passenger names, so clear it immediately when resolved, on logout or when explicitly abandoned. Never persist file bytes, document previews, password hashes or tokens in localStorage. Resource IDs remain subject to backend ownership checks on every reload.
+Use server IDs and projections throughout. Keep credentials, evidence bytes and profile or passenger drafts out of persistent browser storage. A session-scoped recovery reference may contain resource IDs, command keys and non-personal checkout inputs. Keep name inputs in memory until resolved or abandoned. On reload, recover the purchase before asking the buyer to re-enter names. Refresh private data on sign-in or account change and clear private views and recovery references on logout. Write user-facing copy in Spanish.
 
 ## Discovery
 
-1. Load states and active routes through the public catalog endpoints. Offer choices from IDs returned by the backend, not a four-route enum. A new route appears on the next successful reload without a deployment.
-2. Select route/date filters, then request future trips. Date filters must be sent as explicit-offset instants. Before a trip display zone is known, use America/Mexico_City as the explicitly labeled search-date zone; never infer a route's travel zone from its origin state. Staff still supplies each trip's actual displayTimeZone. Translate the chosen date into that labeled zone's day boundaries, not the device's arbitrary local midnight.
-3. Follow nextCursor for additional routes/trips; preserve filters when requesting subsequent pages. Do not deduplicate by display label or assume the first page is the whole catalog.
-4. Render loading, empty catalog, no scheduled trips, recoverable error and loaded results distinctly. An active route without trips is valid; do not invent schedules or fares.
+- Request states, directional routes and open, future trips through `GET /states`, `GET /routes` and `GET /trips`. Use returned IDs and retain filters when following a cursor. Distinguish loading, empty catalogue, no open departures, failed requests and loaded results. An existing route may have zero departures.
+- Use explicit instants for date filter boundaries. Label the search-date zone if it differs from a selected journey’s origin zone. The initial search-date default can use `America/Mexico_City` as a labeled technical default. Format each trip’s departure in `departureTimeZone` and arrival in `arrivalTimeZone`, showing both local dates and zone labels. Compute duration from the instants. Highlight next-day arrival where applicable.
+- Show the final MXN fare per passenger, then the party total from the cart. Seat choice does not add fees. Handle a trip that becomes unavailable between views by refreshing and returning to discovery. Private trip history comes from the purchaser’s own records.
 
-Inactive/past public trip requests can return 404. Show that the departure is no longer available and return to discovery. Existing private bookings remain accessible with historical trip context. No reverse route is generated by swapping labels client-side.
+## Accounts and registration
+
+- Allow anonymous catalogue browsing. **Comprar boletos** and **Mi cuenta** prompt for login through `POST /session`. After sign-in, return the buyer to their intended task and load `GET /me` and `GET /me/cart`. Explain the seven-day session where relevant. On 401, preserve the task and recover its current state after signing back in. Sign out through `DELETE /session`.
+- Submit credentials and evidence together via `POST /registrations`, using a retained registration command key for the same submission. Distinguish **Enviando**, **Pendiente de revisión**, **Aprobada**, **Rechazada** and a failed upload. Show a durable server acknowledgement before saying evidence is ready for review. After an uncertain upload, recover the server state. Ask for file re-selection if a retry needs the same bytes.
+- **Mi información** shows own details, identity state and submission history from `GET /me/identity-submissions`. A rejection shows its reason and a correction action using `POST /me/identity-submissions`. Pending or rejected buyers can sign in and browse. Explain approval before offering seat selection. Use in-system status and notices for all outcomes.
+- The recovery link in the customer stories has an unresolved ownership check. Keep credential-reset submission blocked until that check is defined. Parameterize file instructions and retention notices from approved evidence policy before shipping them. Keep customer profile-edit and erasure workflows tied to their own future decision.
 
 ## Selection and reservation
 
-Read TripView and the trip's seat inventory; show numbered choices rather than a fabricated bus layout. Distinguish available, held and sold. Do not reveal who holds a seat. The user's held seats are identified through their own ReservationView, not through a public availability response.
+| UI state | Interaction and feedback |
+| --- | --- |
+| Confirm passenger count | Save it with `PUT /me/cart/trips/:tripId` before offering seat selection. Show per-person fare and confirmed count. A count lower than the live holds requires releasing seats first. |
+| Choose a numbered seat | Read `GET /trips/:tripId/seats`. Distinguish available, own hold, unavailable to this buyer and purchased using text as well as visual styling. Support nonadjacent choices. Each selection sends one `POST /me/cart/:cartId/holds` with its own key. Show pending state until the server confirms. |
+| Hold accepted | Show **Apartado** and a per-seat deadline from the hold response. Merge the caller’s own hold state with the public availability view. Refresh availability in the open seat picker and on re-entry, reconnection and after mutations. |
+| Conflict or expiry | On `SEAT_UNAVAILABLE`, restore availability from the server and invite a new selection. At one seat’s expiry, refresh that hold and the cart, keeping other live holds. Reuse the same key during an uncertain selection. A new selection uses a new key. |
+| Deselect | Call the hold’s release operation. Confirm which seat will be released and refresh only after learning the result. If already purchased, recover the purchase. |
+| Trip closes | Remove it from discovery and stop offering new holds and count changes. Keep its live holds in **Mi carrito** and show whether they still cover the full confirmed count for checkout. |
 
-| UI state | Backend interaction | Required behavior |
-| --- | --- | --- |
-| Browsing seats | Public seat query | Selection is provisional; no ownership promise, no countdown yet. Refresh on focus/re-entry and before a new reservation attempt. |
-| Identity required | `GET /me` | Allow discovery; require login and approved identity before enabling acquisition. Link to verification flow. Backend still enforces the gate. |
-| Submitting selection | `POST /reservations` with one retained key | Send tripId and all selected seatIds together; disable duplicate submission controls for that intent. Do not optimistically mark a server reservation as successful. |
-| Conflict | 409 SEAT_UNAVAILABLE | Refresh the full inventory, identify unavailable choices and ask for a new selection. The failed group holds no seats. A deliberate changed selection uses a new key. |
-| Held | ReservationView status held | Display reserved seat numbers, server price snapshot, expiry and journey. Collect one passenger name for each seat. |
-| Released/expired | Resource state or 410 on confirm | Clear hold assumptions and refresh availability; preserve no automatic renewal. New acquisition is an explicit action. |
-| Departure reached | TRIP_DEPARTED or current trip time | Disable confirmation even if the ten-minute hold deadline is later; offer release or return to discovery. |
-
-Estimate the countdown from expiresAt and response serverNow using a monotonic elapsed timer; account for request latency conservatively. Refresh the resource after focus, reconnection, reload and when the countdown reaches zero. The backend decides eligibility; a visible positive countdown cannot override a rejection. Do not assume a background browser timer fires on time.
-
-Releasing sends the whole reservation to the release endpoint; it never updates seats individually. An already expired/released response is a resolved release. If another tab already confirmed, show the confirmation instead of clearing sold seats locally.
+Estimate timers from `expiresAt` and `serverNow`, adjusted by elapsed time. Refresh on focus and at the displayed deadline. Provide accessible expiry warnings for each affected seat. The server decides eligibility. A cart can show several trips, each with its own count, held seats and checkout action.
 
 ## Confirmation and recovery
 
-Send exactly one normalized fullName/seatId pair for each held item, together with a confirmation key generated for this intent. The buyer may be absent from the passenger list. Do not submit user ID, fare, timestamps, approval flags or payment details.
+1. In **Mi carrito**, show the trip, final per-passenger fare, party total, all selected live seats and each deadline. Enable **Ir a pagar** while the trip has its complete confirmed seat count and departure is still ahead, using the latest server time. Explain visibly that the action completes a purchase without charging.
+2. Submit the displayed cart revision and exact live hold IDs to the checkout operation with one retained key. Show **Compra realizada** only after receiving or recovering the Purchase resource. For a stale, expired or incomplete set, reload the cart, identify affected seats and keep other live holds. For an uncertain response, retry the same command or recover the purchase from **Mis boletos** before starting a new purchase.
+3. List a completed purchase without names under **Faltan los datos de pasajeros** in **Mis boletos**. Opening the purchase restores the remaining seats. Collect one name per remaining purchased seat and send the complete set once to the issuance operation. If cancellation elsewhere changes the set, reload and retain valid in-memory entries for remaining seats. Display the purchase overview immediately after confirmed issuance. No reserved-seat countdown applies to completed purchases.
+4. Show each issued ticket’s ID, passenger name, seat, origin, destination, local travel dates and times, and QR encoding the ticket ID. Allow the purchaser to provide each issued ticket to its passenger without sharing account access. Show pending items without a ticket or QR. Label cancelled tickets clearly and remove their boarding presentation.
+5. Before departure, show **Cancelar asiento** on each remaining purchased seat or issued ticket. Identify the affected seat and explain the effect before the purchaser confirms. Call the item cancellation operation, then refresh the purchase and status. All other items remain visible. At departure, disable name entry and cancellation using the server cutoff. Keep purchases with missing names in history with an explicit departure state. Source upcoming departures and history in **Mis viajes** from `GET /me/trips`.
 
-The action must clearly indicate confirmation **without charge**. Render success only after receiving/recovering a ConfirmationView with tickets. Show immutable passenger names, journey, numbered seats, fares and confirmation ID; do not display “paid”, request card data or invent a receipt, QR boarding code, seat change or cancellation feature.
+## Staff data flows
 
-```mermaid
-flowchart TD
-    A[Database-backed routes and trips] --> B[Provisional seat selection]
-    B --> C{Buyer identity approved?}
-    C -->|No| D[Submit files and await staff decision]
-    D --> B
-    C -->|Yes| E[Request atomic hold]
-    E -->|Conflict| B
-    E -->|Held| F[Passenger names and countdown]
-    F -->|Release or expiry| B
-    F --> G[Confirm without charge]
-    G -->|Confirmed| H[Own tickets]
-    G -->|Uncertain network outcome| I[Recover reservation or retry same command]
-    I -->|Confirmed| H
-    I -->|Still held| F
-    I -->|Expired or released| B
-```
+- **Catálogo.** Pick real state and route IDs. If a direction already exists, allow opening that staff-visible route. Show draft, open and closed trips, including multiple departures on a route. Preview the departure, arrival, both local dates and zones, fare basis and numbered seats before publishing. Trip forms send explicit endpoint instants, zones and the loaded revision. If a colleague’s edit or first hold wins the race, show the current state and reason. Before **Cerrar ventas**, show which departure is affected and explain what happens to new buyers, live holds and purchases.
+- **Revisión de registros.** Load queue summaries and separate completed decisions from pending and **En revisión** work. Distinguish an empty queue from a failed request. Opening a pending application acquires its claim. Show the current submission, applicant and evidence through claim-scoped requests. If a colleague holds it, show **En revisión** with review actions unavailable. If a download fails, offer retry and keep the review undecided. Require a reason for rejection and refresh after the decision or claim loss. Identify corrected submissions separately.
+- **Personal.** Show searchable profiles with current roles, activation and edit state. Let admins create a profile and inspect a possible duplicate before continuing. Opening an editor acquires an exclusive claim. If another admin holds it, show **En edición** and disable submission from the old view. On successful save or explicit cancel, release the editor and refresh the profile. Show the target, current and resulting authority, and effect on pending reviews before applying promotion, demotion or removal. Staff actions rely on current server privileges. After a permission failure refresh the account and remove controls the active authority no longer grants.
 
-Recovery rules apply across refreshes and concurrent tabs:
+## Accessible feedback and recovery
 
-- Persist the active reservation ID and unresolved command key/input in session scope. Reload the authorized resource to restore a live hold; do not reconstruct it solely from saved selection.
-- If reserve lost its response before a reservation ID was obtained, replay the same key and input. A current expired result is not a new reservation.
-- If confirm times out, fetch the reservation. Its confirmationId allows recovery; otherwise retry the same key and exact passenger input. Do not generate a new key merely because the network failed.
-- If another tab releases, expires or confirms the hold, accept the server's terminal state. No browser tab owns the allocation independently of the account.
-- After a successful result, clear unresolved command input and passenger drafts; retain only navigation references if needed. Own confirmation/ticket lists provide durable recovery beyond the browser session.
-- Handle 401 by authentication then resource recovery; handle 403 identity/permission errors without retry loops. Retry 503 with bounded client backoff and the same key; offer an explicit refresh if failures continue. Validation errors allow correction; corrected content is a new command intent.
-
-No WebSocket or automatic polling infrastructure is required by this specification. Refreshing narrows stale displays; PostgreSQL transaction outcomes guarantee exclusivity even with stale clients.
-
-## Identity verification
-
-Use AccountView.identityStatus and the user's submission history. Clearly distinguish not submitted, uploading, pending manual review, approved, rejected and failed. Pending is not approval and has no promised review turnaround time. While pending, the user may browse but cannot reserve.
-
-Allow one or two JPG/PNG/PDF files, each at most 5 MiB. Show local count/type/size feedback, but treat backend validation as authoritative. Send multipart to the backend; never construct an S3 URL or choose an object key. Do not upload automatically on file selection: submit the complete intended set together with one retained command key.
-
-On accepted submission, show its durable resource/status. Use explicit refresh or re-entry to obtain a later decision; a network upload indicator is not proof that review can start. If the response was lost, inspect submission history/current status; retry with the same key only when the same files can be supplied. After a page reload, require file re-selection if bytes are needed; never persist sensitive files just to enable retries.
-
-Display a rejection reason with an explicit resubmission action. A rejected/failed attempt stays in history; a replacement creates a new attempt/key. Approved accounts need no re-upload after content deletion. Explain the thirty-day post-review file deletion separately from retained review history.
-
-Owners and authorized reviewers download through the backend only when downloadAvailable is true. Do not show inline untrusted PDF/image previews, public links or storage identifiers. Handle 410 as content unavailable even when metadata remains; never try to bypass it with a cached URL. Clear selected files and temporary references after submission/logout.
-
-## Staff data flows and acceptance
-
-Staff catalog forms obtain state/route IDs from the backend, submit only permitted fields, and surface duplicate/immutable-trip conflicts. Capacity creates inventory on the backend; a frontend list of seats is not persisted independently. Deactivation is labeled as stopping new reservations, not cancelling sold tickets.
-
-The staff review queue uses the admin projection, authorized downloads and the review endpoint. Require a reason for rejection, prevent self-review in the UI, and retain server enforcement. A conflicting final review refreshes the resource instead of overwriting a decision. Overdue deletion diagnostics are visible only to staff; applicants see content availability and review state.
-
-Future acceptance must exercise [V-01 through V-18](README.md#proposed-verification-scenarios), particularly new database routes, concurrent seat selection, expired browser timers, response-loss recovery and identity access boundaries. No frontend functionality, mock server or automated UI test is created by these Markdown documents.
+Use semantic controls, clear labels, visible keyboard focus and status announcements. Make contextual help operable by keyboard, click and touch. Keep price, commitments and deadlines visible outside tooltips. Keep checkout and staff forms usable on narrow screens and at larger text sizes. Distinguish empty, loading, validation and service-failure states. Use stable error codes to present Spanish messages and a specific next action. A retryable write error calls for state recovery or a same-key retry where defined, with bounded backoff. See the [proposed acceptance cases](README.md#proposed-verification-scenarios).

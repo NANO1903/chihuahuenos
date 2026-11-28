@@ -15,7 +15,7 @@ Start with the question you need to answer. **For current behavior, follow the s
 | Proposed entities, relationships, concurrency, file storage and migration gaps | [Data-model index and scenarios](data-model/README.md) · [Database design](data-model/database.md) |
 | Proposed HTTP payloads, errors, permissions and UI data flow | [Backend contracts](data-model/backend-contracts.md) · [Frontend consumption](data-model/frontend-consumption.md) |
 
-**When specs differ:** the customer decision register lists technical proposals requiring reconciliation. For example, v1 gives each selected seat its own ten-minute hold. “Go to pay” completes a no-charge purchase, then passenger names are collected before tickets issue. The earlier data model groups holds and collects names at confirmation. Use the role-specific stories for employee and admin decisions, including whether a story is confirmed or proposed.
+Use the customer decision register and confirmed role-specific stories for v1 acceptance. The data model and contracts follow independent ten-minute seat holds, no-charge checkout for one trip, names before ticket issuance, individual cancellation before departure, and separate endpoint time zones. Check the decision register and story scope for open policies.
 
 ## Running code
 

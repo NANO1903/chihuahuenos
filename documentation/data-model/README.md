@@ -1,63 +1,67 @@
 # Data-model specification
 
-Status: **proposed; not implemented**. Decisions agreed on 2026-11-27. This is a prospective specification following the executable foundation, not a claim that the inherited implementation already satisfies it. All paths below belong to this repository.
+Status: **proposed v1 design**. Customer behavior follows the [v1 service decisions](../customer-experience/v1-service-decisions.md) and the v1 scope in the [customer stories](../customer-experience/user-stories.md). Staff behavior follows the confirmed [employee](../employee-experience/user-stories.md) and [admin](../admin-experience/user-stories.md) stories. The [verification record](../verification.md) contains historical foundation evidence.
 
 ## Reading order
 
-1. [Database model](database.md): persisted data, constraints, state transitions, concurrency, identity-file lifecycle, and migration gaps.
-2. [Backend contracts](backend-contracts.md): proposed `/v1` operations and public/private data projections.
-3. [Frontend consumption](frontend-consumption.md): dynamic discovery, selection, reservation, confirmation, and verification states.
-
-The [project specification](../specification.md), [incremental roadmap](../implementation-plan.md), and [foundation verification](../verification.md) remain the context. Only Markdown is changed by this documentation increment. No schema, endpoint, interface, infrastructure, or dependency is implemented here.
+1. [Database model](database.md) for persisted state, exclusivity, transactions and migration boundaries.
+2. [Backend contracts](backend-contracts.md) for proposed `/v1` operations, permissions and projections.
+3. [Frontend consumption](frontend-consumption.md) for Spanish customer and staff views, recovery and accessible interaction.
 
 ## Agreed requirements and traceability
 
-| ID | Target requirement | Database | Backend | Frontend | Proposed scenarios |
-| --- | --- | --- | --- | --- | --- |
-| DM-01 | Routes come from the database; four initial directional routes; future additions require no frontend edit | [Catalog](database.md#catalog-and-trips) | [Catalog operations](backend-contracts.md#catalog-operations) | [Discovery](frontend-consumption.md#discovery) | V-01, V-02 |
-| DM-02 | Direct state-to-state trips with numbered seats per trip; no fleet or intermediate stops | [Inventory](database.md#inventory-and-booking-records) | [Catalog operations](backend-contracts.md#catalog-operations) | [Selection](frontend-consumption.md#selection-and-reservation) | V-02, V-03 |
-| DM-03 | Group purchase; buyer may not travel; one passenger name per ticket | [Booking records](database.md#inventory-and-booking-records) | [Booking operations](backend-contracts.md#booking-operations) | [Confirmation](frontend-consumption.md#confirmation-and-recovery) | V-04, V-09 |
-| DM-04 | All-or-nothing seat hold for ten minutes, without automatic renewal | [Concurrency](database.md#concurrency-protocol) | [Booking operations](backend-contracts.md#booking-operations) | [Reservation](frontend-consumption.md#selection-and-reservation) | V-05, V-06, V-07 |
-| DM-05 | Exclusive allocation across holds and tickets, including retries | [Concurrency](database.md#concurrency-protocol) | [Idempotency](backend-contracts.md#idempotency) | [Recovery](frontend-consumption.md#confirmation-and-recovery) | V-05 through V-10 |
-| DM-06 | Confirm without charging; release holds; no cancellation of confirmed tickets yet | [States](database.md#booking-states) | [Booking operations](backend-contracts.md#booking-operations) | [Confirmation](frontend-consumption.md#confirmation-and-recovery) | V-07, V-09, V-10 |
-| DM-07 | Buyer identity must be approved before acquiring a hold; manual staff review | [Identity](database.md#identity-records) | [Identity operations](backend-contracts.md#identity-operations) | [Identity](frontend-consumption.md#identity-verification) | V-11, V-12, V-14 |
-| DM-08 | One or two JPG/PNG/PDF files, each at most 5 MiB, stored privately in S3 | [File lifecycle](database.md#file-lifecycle) | [Identity operations](backend-contracts.md#identity-operations) | [Identity](frontend-consumption.md#identity-verification) | V-12, V-13, V-14 |
-| DM-09 | Delete file content thirty days after review; preserve decision and audit metadata | [Retention](database.md#file-lifecycle) | [Downloads](backend-contracts.md#identity-operations) | [Identity](frontend-consumption.md#identity-verification) | V-15 |
-| DM-10 | Server controls ownership, prices and expiry; minimize disclosed data | [Constraints](database.md#integrity-and-indexes) | [Access and errors](backend-contracts.md#access-and-errors) | [Data boundaries](frontend-consumption.md#data-boundaries) | V-03, V-09, V-14, V-16 |
+| ID | V1 requirement or open policy | Source stories | Technical design | Proposed scenarios |
+| --- | --- | --- | --- | --- |
+| DM-01 | Database-driven directional routes and public discovery of open trips | DEC-01–02 · CUS-001, CUS-006 · EMP-006 | [Catalogue](database.md#catalogue-and-trips) · [Discovery](frontend-consumption.md#discovery) | V-01, V-02 |
+| DM-02 | Staff configures final fare, numbered inventory and separate endpoint zones. The first hold protects these terms. | DEC-02–03, DEC-06, DEC-18 · EMP-007–013 · ADM-012–013 | [Catalogue operations](backend-contracts.md#catalogue-operations) | V-03, V-17, V-19 |
+| DM-03 | Checkout covers one trip. Purchasers can buy for others and supply names after purchase. | DEC-05, DEC-08–09 · CUS-014, CUS-032, CUS-040–044 | [Booking records](database.md#inventory-and-booking-records) · [Recovery](frontend-consumption.md#confirmation-and-recovery) | V-04, V-09, V-27 |
+| DM-04 | One ten-minute hold per selected seat, independent expiry and release, confirmed passenger count | DEC-04, DEC-06 · CUS-015–019 | [Selection](frontend-consumption.md#selection-and-reservation) | V-05–08, V-18 |
+| DM-05 | Exclusive per-trip seat allocation, exact checkout set and safe command retries | DEC-04, DEC-08 · CUS-038–039 | [Concurrency](database.md#concurrency-protocol) · [Idempotency](backend-contracts.md#idempotency) | V-05–10 |
+| DM-06 | No-charge purchases survive hold expiry. Tickets issue after names. Individual cancellation closes at departure. | DEC-08–09, DEC-13 · CUS-040–044, CUS-057, CUS-060–061 | [Booking states](database.md#booking-states) · [Booking operations](backend-contracts.md#booking-operations) | V-04, V-09–10, V-20–21, V-28 |
+| DM-07 | Identity evidence at registration, manual review, correction and approval before holds | DEC-07, DEC-10 · CUS-026–031 · EMP-001–005 · ADM-011 | [Identity records](database.md#identity-records) · [Identity operations](backend-contracts.md#identity-operations) | V-11, V-13–14, V-22 |
+| DM-08 | Private evidence storage and recoverable uploads. Accepted evidence and review timing remain open. | DEC-07 · CUS-027–029 · EMP-002 | [File lifecycle](database.md#file-lifecycle) | V-12–14 |
+| DM-09 | Evidence retention, download cutoff and cleanup policy open | DEC-17 · CUS-030 | [File lifecycle](database.md#file-lifecycle) | V-15 |
+| DM-10 | Seven-day sessions, private account and cart recovery, server-owned pricing and authorization | DEC-01, DEC-03, DEC-10 · CUS-019–025, CUS-063 | [Sessions](backend-contracts.md#accounts-and-sessions) · [Data boundaries](frontend-consumption.md#data-boundaries) | V-03, V-11, V-16, V-18 |
+| DM-11 | Admin staff management, exclusive profile edit, immediate privilege enforcement, active admin continuity and review release on removal | ADM-001–010 | [Staff records](database.md#accounts-and-staff) · [Staff operations](backend-contracts.md#staff-management-operations) | V-22–25 |
+| DM-12 | Spanish interaction, status, in-system notifications, accessible help and recovery. | DEC-10, DEC-12, DEC-15 · CUS-069–076 | [Accessible feedback](frontend-consumption.md#accessible-feedback-and-recovery) | V-11, V-18, V-26 |
 
-## Design defaults
+## Design defaults and open decisions
 
-These are proposed engineering defaults, not facts about current code: UUID identifiers; exact MXN amounts; UTC API instants plus an explicitly supplied trip display time zone; passenger full name only; normalized roles; conservative serialization of booking writes within a trip; immutable sold tickets. Availability can be stale on arrival and never grants ownership.
+UUIDs, UTC API instants, exact MXN amounts, private S3 storage and per-trip serialization are proposed technical choices. The trip retains the IANA zone for each endpoint. Search-date boundaries use the explicitly labeled search zone. Catalogue changes appear on the next successful read.
 
-Operational design defaults are also proposals: one-hour recovery deadline for incomplete uploads, fifteen-minute retries for failed content deletion, paginated lists with 20 default/100 maximum items, and an explicitly labeled America/Mexico_City zone for date searches before a trip is selected. None is an existing service-level guarantee or an inferred travel schedule. Future implementation must validate these defaults operationally.
-
-State names preserve the requested labels, including “Baja California Norte” and “CDMX”; no external geographic codes are inferred. States are endpoints in this version, not terminals or boarding addresses. Actual schedules, fares, capacities and trip time zones must be supplied by authorized staff, not seeded with invented values.
-
-The approval remains valid after document deletion. Approval revocation/renewal, pending-document retention, retention of audit/purchase personal data, passenger age rules, cancellations, refunds, payment, fleet, stops and boarding operations require later product decisions. Their absence must not be presented as production readiness. Identity is a required feature, no longer a bonus.
+Acceptable evidence and review timing, retention and credential recovery need product decisions. The earlier format, size and deletion-window proposals are conditional. Staff credential delivery, additional duplicate matching rules, and recovery of abandoned reviewer or profile-edit claims remain open. The customer stories preserve wider discovery, including payment, refunds, boarding, assistance and case management, with their v1 scope marked there.
 
 ## Proposed verification scenarios
 
-**None of the following scenarios has been executed in this increment.** They are acceptance requirements for future implementation, not tests added to the repository. Concurrency cases require separate real PostgreSQL connections and synchronized competing requests; mocked repositories alone cannot establish exclusivity.
+These are future acceptance checks. Use independent real PostgreSQL connections for race scenarios.
 
-| ID | Setup and action | Required observation |
+| ID | Exercise | Expected result |
 | --- | --- | --- |
-| V-01 | Staff adds a new active route; reload the catalog | Backend and frontend show it without a build or source edit; no fabricated departures appear. |
-| V-02 | Add the same directed route twice; add its reverse; request an inactive route | Duplicate direction rejected; reverse is separate; inactive route is absent from public discovery. |
-| V-03 | Supply unknown/duplicate seat IDs, seats from another trip, invented price/owner/expiry, or a departed trip | Invalid input is rejected with no allocation; actor and financial/time fields remain server-owned. |
-| V-04 | Buyer reserves multiple seats, assigns different names, and does not travel | One confirmation, one ticket per seat, immutable names and price snapshots; no passenger user accounts required. |
-| V-05 | Two verified buyers simultaneously request the same free seat | Exactly one hold succeeds; other gets conflict; only one authoritative allocation exists. |
-| V-06 | Concurrent requests overlap on one seat but each includes additional seats | One overlapping request wins; loser holds none of its requested seats. Disjoint trips can proceed independently. |
-| V-07 | Hold passes its deadline with the expiry worker stopped; retry acquisition; race release with confirm | Expired seats become claimable through the transactional path. Release/confirm serialize; neither creates both a released hold and a ticket. |
-| V-08 | Confirmation waits for a database lock until after expiry; another buyer attempts acquisition | Time is checked after locks; stale transaction-start time cannot authorize confirmation. Exactly one resulting ownership state. |
-| V-09 | Send duplicate confirmation requests, lose the successful response, retry with same and different keys | At most one confirmation and one ticket per seat; same command recovers its resource; altered command conflicts. No charge occurs. |
-| V-10 | Retry creation after its hold expired; retry release after expiration/confirmation; force rollback during ticket creation | No renewed hold under the old key; terminal states preserved; rollback leaves no partial tickets or sold-seat state. |
-| V-11 | Buyer has no submission, uploading, pending, rejected, failed, or approved submission | Only approved identity permits a new hold. Other users cannot supply that approval as their own. |
-| V-12 | Submit 0/3 files, oversized content, misleading MIME, corrupt files; then submit valid files | Invalid request cannot become reviewable. Valid one/two-file request enters pending only when every object is durably recorded. |
-| V-13 | Fail second S3 upload, fail database finalization, or crash after object creation; retry | No incomplete approval; deterministic object keys permit reconciliation/cleanup; retry key does not create a second submission. |
-| V-14 | Access another buyer's records/files; self-review; race approve and reject | Ownership violations hidden as 404, self-review forbidden; only one immutable review decision; public payloads contain no identity or buyer details. |
-| V-15 | Reach deletion deadline; fail S3 deletion; include a versioned object | Downloads stop at deadline. Failed deletion stays observable and retries; metadata marks deleted only after content/version removal is confirmed. Decision remains available. |
-| V-16 | Inspect public routes/trips/seats and private account/booking responses; use cookie-authenticated write without CSRF protection | No hashes, tokens, S3 keys, other buyers or internal relations leak; unsafe cookie-authenticated write is rejected. |
-| V-17 | Change schedule/capacity/fare after first reservation; deactivate route with a live hold | Structural edit rejected; new holds blocked by inactivity; already-held seats remain confirmable until expiry/departure. |
-| V-18 | Open two tabs, refresh a live hold, hide tab past expiry, and recover after network failure | Server state replaces local guesses; same idempotency key is reused for the unresolved action; no false purchase success. |
-
-V-17 supports DM-02/04/06; V-18 supports DM-04/05/10. A future release must also validate migration reconciliation and ensure legacy writes cannot bypass this model.
+| V-01 | Add a database route and an open trip, then refresh anonymously. | A new route and open trip appear without a frontend build. Routes with zero departures show an empty result. |
+| V-02 | Attempt a duplicate direction, create its reverse and preview a draft trip. | The duplicate identifies the existing route, the reverse is distinct, and only staff can preview the draft. |
+| V-03 | Submit invalid count, another trip’s seat or client-supplied owner, fare or expiry. | The API rejects invalid inputs. Count, fare and ownership are validated on the server. |
+| V-04 | Buy for others and return after the original hold deadlines. | A durable no-charge purchase appears under passenger details required. Enter names to issue one ticket per remaining seat. |
+| V-05 | Have two eligible buyers select the same seat concurrently. | Exactly one hold wins. The other sees a conflict and updated availability. |
+| V-06 | Select a second seat two minutes after the first. | Its deadline is two minutes later. Releasing the first leaves the second’s deadline intact. |
+| V-07 | Let one hold expire with the cleanup worker stopped and attempt checkout. | No purchase is made with the incomplete set. Other live holds remain usable and another buyer can acquire the expired seat. |
+| V-08 | Delay checkout on a database lock until a hold deadline passes, or race checkout with release. | The post-lock clock and allocation decide. No partial or contradictory result can commit. |
+| V-09 | Lose the successful checkout response, retry with the same key and try again with another key. | Recover the existing purchase without duplicating items or charging. The original cart can produce only one purchase. |
+| V-10 | Repeat an uncertain name submission and interrupt issuance during a write. | At most one ticket per item. Failure rolls back all issuance changes. |
+| V-11 | Register, sign in while pending, get rejected, submit a correction and obtain approval. | Browse throughout, see the review outcome in the system, and acquire holds only after approval. |
+| V-12 | With approved evidence rules, submit missing, oversized, unsupported and valid evidence. | Invalid evidence never becomes reviewable. Valid evidence is pending only after durable receipt. |
+| V-13 | Fail part of the storage write or database finalization, then retry. | An incomplete attempt cannot be reviewed. Recovery reuses the same attempt and reconciles orphaned content. |
+| V-14 | Request another buyer’s records, try to open evidence without the active claim and race two claimants for the same applicant. | Private records stay private. The winning claimant can open evidence and decide. Others see the in-revision state. |
+| V-15 | With a retention policy adopted, reach its cutoff and fail deletion of a versioned object. | Downloads stop at cutoff. Failed deletion is tracked and retried. Only confirmed content removal is marked deleted. |
+| V-16 | Inspect projections and submit cookie-authenticated writes without CSRF protection. | Sensitive fields and other buyers’ data stay private. Unsafe requests fail without authorized CSRF proof. |
+| V-17 | Race a catalogue edit with the first hold, try to rename a state on the resulting protected itinerary, and close sales with live holds or purchases. | Protected edits fail. Closure blocks discovery and new holds, honors valid checkout and retains existing purchases and history. |
+| V-18 | Reopen the cart after session expiry and recover a timed-out operation in another tab. | Only live holds are recovered. The server state replaces stale UI assumptions, without a duplicate purchase. |
+| V-19 | Preview an overnight trip with different endpoint zones, then submit a schedule whose arrival instant is earlier. | Both local dates and zones are displayed, and invalid instant ordering is rejected. |
+| V-20 | Cancel one issued ticket and one pending purchased seat before departure. Resell one released seat. | Only the respective seats are released. The cancelled QR identifies an invalid ticket. The new ticket has a distinct ID. |
+| V-21 | Attempt checkout, issuance and cancellation immediately before and at the departure instant. | The post-lock cutoff closes all three operations at departure. An unfinished purchase remains readable in history. |
+| V-22 | Remove a reviewer with unfinished claims and a completed decision. Try using the old session. | The queue regains the unfinished claims, past work remains attributable, and the existing session loses staff access. |
+| V-23 | Open the same staff profile concurrently, then save or cancel the winning claim and retry from a stale view. | One editor wins. Release permits a fresh claim. Older claims cannot submit. |
+| V-24 | Have the last two active admins concurrently remove or demote one another, and attempt self-directed changes. | At most one competing action commits. Self-directed role changes and removal are forbidden. |
+| V-25 | Create or find a possible duplicate, preview an access change, then promote and demote using existing sessions. | Profiles are distinguishable. Abandoning a preview preserves state. Staff administration changes immediately with the live role. |
+| V-26 | Use the customer and staff workflows on narrow screens with touch, keyboard and assistive technology, then simulate an API failure. | Help remains operable, essential terms are visible, and loading, empty, conflict and failure states have distinct feedback. |
+| V-27 | Hold seats for two trips and check out one. Try including a hold from the other trip. | Checkout affects only its trip. Other live holds stay in the cart and a cross-trip selection cannot be purchased. |
+| V-28 | Race name submission with cancellation of one pending seat. | If cancellation wins, stale names produce a conflict and can be resubmitted for remaining seats. If issuance wins, cancellation invalidates only the affected ticket and releases its seat. |

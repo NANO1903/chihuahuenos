@@ -16,14 +16,14 @@ Environment configuration supplies DB connection, JWT secret, CORS, API port, an
 
 ## Later increments — not implemented here
 
-The [data-model documentation](data-model/README.md) specifies the target database, backend contracts and frontend consumption. These documents settle directional state routes, per-trip numbered seats, group purchase, ten-minute atomic holds, confirmation without charging, and mandatory buyer identity approval. They do not implement these capabilities.
+The [data-model documentation](data-model/README.md) describes the proposed v1 database, backend contracts and frontend consumption, with traceability to customer, employee and admin requirements.
 
-1. Authentication/permissions: implement stable user identity, safe token/response fields, ownership checks and staff permissions; address inherited access weaknesses.
-2. Data model/catalog: inspect existing rows and resolve migration ambiguities, then implement reviewed migrations, route/state catalogs and per-trip inventory. Initial route labels are agreed; actual schedules, prices, capacities and display zones remain staff input.
-3. Required identity verification: implement private S3 storage, manual review, upload recovery and post-review deletion. Resolve pending-file/audit retention policies before production. Approval must be available before reservation acceptance.
-4. Reservations/confirmation: implement the specified allocation/expiry/idempotency protocol and test competing requests against PostgreSQL. Confirm without charging; disable or adapt legacy mutations that could bypass invariants.
-5. Next purchasing UI: implement dynamic catalog consumption, identity gating, group reservation, passenger names, recovery, conflicts and expired holds using the agreed contracts.
+1. Authentication and staff access. Implement stable user identity, safe session and response fields, ownership checks and current staff permissions. Implement the staff directory, profile-edit claims and serialized privilege changes. Resolve account-recovery ownership checks and staff credential delivery before delivering those flows.
+2. Data model and catalogue. Inspect existing rows and resolve migration ambiguities. Implement migrations, directional routes, two endpoint zones, trip previews, numbered inventory and first-hold protection.
+3. Registration identity review. Resolve applicable evidence and retention rules, then implement private evidence storage, upload recovery, exclusive applicant claims, reviewer removal handling and manual decisions. Gate new holds on approval.
+4. Booking and ticketing. Implement independent seat holds, atomic per-trip checkout without charging, names and ticket issuance after purchase, and per-seat cancellation before departure. Exercise retry and race scenarios on PostgreSQL. Route legacy mutations through the new invariants or retire them at cutover.
+5. Next customer and staff UI. Implement Spanish discovery, account recovery of live cart selections, pending purchase completion, trip history, accessible feedback and staff workflows using the proposed contracts.
 
-Payment, confirmed-ticket cancellation, terminals/stops, fleet/seat layouts and approval renewal are future specifications. No migration, service startup, S3 setup or dependency installation is part of the documentation increment.
+See the [v1 service decisions](customer-experience/v1-service-decisions.md) for deferred services and open policies. This roadmap describes future implementation and verification.
 
 Every increment requires specification, implementation, meaningful verification, documentation, and Conventional Commits. Future business decisions are not silently made in the foundation.

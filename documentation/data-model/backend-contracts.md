@@ -1,135 +1,130 @@
 # Backend data contracts
 
-Status: **proposed; no `/v1` endpoint is implemented by this documentation**. The [database model](database.md) is authoritative for persistence. Requirements and proposed acceptance scenarios are in the [index](README.md).
+Status: **proposed**. The routes below use `/v1`. See the [database model](database.md) for persisted state and the [frontend guide](frontend-consumption.md) for the corresponding views.
 
 ## Current API boundary
 
-The inherited [RoutesController](../../src/routes/routes.controller.ts), [TripsController](../../src/trips/trips.controller.ts), [TicketsController](../../src/tickets/tickets.controller.ts) and [SeatReservationController source](../../src/seatreservation/seatreservation.controller.ts) expose CRUD, not the target purchase workflow. Routes currently require authentication. [CreateTicketDto](../../src/tickets/dto/create-ticket.dto.ts) accepts buyer, price and purchase time; [CreateSeatreservationDto](../../src/seatreservation/dto/create-seatreservation.dto.ts) accepts owner, status and timestamps. Those are not safe target client-controlled fields.
+The inherited [route](../../src/routes/routes.controller.ts), [trip](../../src/trips/trips.controller.ts), [reservation](../../src/seatreservation/seatreservation.controller.ts) and [ticket](../../src/tickets/tickets.controller.ts) controllers expose CRUD. Routes currently require authentication. Inherited booking DTOs accept fields such as buyer, price and timestamps that the target derives on the server.
 
-[AuthService.loginUser](../../src/auth/auth.service.ts) currently signs email, password hash and roles without a stable user-ID subject. [AuthGuard](../../src/auth/guards/auth.guard.ts) accepts bearer or cookie tokens, while [Auth](../../src/auth/decorators/auth.decorator.ts) adds Admin to role checks. [AuthController](../../src/auth/auth.controller.ts) also exposes user update/employee-registration operations without those guards. These are implementation gaps, not approved `/v1` behavior. [main.ts](../../src/main.ts) provides DTO whitelist validation and cookie parsing, but neither establishes ownership authorization.
-
-Future authentication must resolve an active request to a stable user UUID and trusted permissions without carrying password hashes. This specification defines the actor required by data operations, not a complete new login/session API. The current [health endpoint](../../src/health/health.controller.ts) and existing routes remain unchanged in this documentation increment. See [migration and compatibility](database.md#migration-and-compatibility-gaps) before enabling the target workflow.
+The [inherited auth service](../../src/auth/auth.service.ts) signs a password hash and roles into tokens without a stable user-ID subject. The [inherited auth controller](../../src/auth/auth.controller.ts) has user update and employee registration operations that lack the target authorization checks. V1 requires stable subject resolution, current privileges and bounded response projections. Keep password hashes and raw ORM relations out of API responses and session claims.
 
 ## Wire conventions
 
-| Concern | Target contract |
+| Concern | Proposed contract |
 | --- | --- |
-| Prefix and body | All operations below use `/v1`; JSON unless explicitly multipart or binary. Reject unknown writable fields. |
-| IDs | UUID strings in path/body; return stable IDs, never array positions or object keys as identity. |
-| Dates | UTC ISO 8601 strings with explicit zone; write inputs accept an explicit UTC offset and normalize to UTC. No unzoned local date strings. |
-| Money | Nonnegative decimal strings with exactly two fractional digits, within numeric(12,2); currency `MXN`. Never accept numeric floating-point fares from buyers. |
-| Success envelope | Single resource: `data` plus `serverNow`. List: `items`, `nextCursor` (string or null), `serverNow`. Timestamps use database wall time. Binary download is the exception. |
-| Lists | `limit` integer 1–100, default 20; optional opaque `cursor`. Invalid or filter-mismatched cursor is 400. Keyset order: states by name/ID; routes by ID; trips by departureAt/ID; private history and review queues by createdAt/ID. Ascending order throughout. No implicit total-count promise. |
-| Empty result | Lists return 200 with empty items and null cursor. Missing single resource returns 404. |
-| Updates | Omitted fields retain their value; null rejected unless explicitly nullable. Server-controlled fields cannot be submitted. |
-| Cache | Private responses and all availability/reservation/identity responses use `Cache-Control: no-store`. Catalog requests also bypass caching in this initial version so additions appear on reload. |
-| Errors | `error` with `code`, safe `message`, optional `fieldErrors` mapping field paths to messages, plus `serverNow`. No stack, database error text, credentials or rejected file bytes. |
-
-All times in eligibility decisions come from PostgreSQL; UI clocks are advisory. Decimal strings remain strings until deliberately formatted for display. Backend totals use exact decimal arithmetic.
+| IDs, times and money | UUID strings, UTC ISO 8601 instants, exact MXN decimal strings with two fractional digits. Trip writes supply explicit-offset instants and their respective IANA zones. |
+| Success responses | Single-resource reads and writes return `{ data, serverNow }`. List reads return `{ items, nextCursor, serverNow }`. Downloads and 204 responses are exceptions. |
+| Lists | Optional opaque `cursor` and integer `limit` (1–100, default 20). Use a stable order with an ID tie-breaker. Return an empty list on no matches and reject a cursor from a different filter. |
+| Inputs | JSON unless multipart is specified. Reject unknown fields and client-supplied owner, role grants outside staff management, prices, state transitions or timestamps. Omitted patch fields retain existing values. |
+| Time and caching | Use database time for eligibility, deadlines and `serverNow`. Catalogue, availability, account and staff reads use `Cache-Control: no-store` for v1. |
+| Error envelope | `{ error: { code, message, fieldErrors?, details? }, serverNow }`. Include `details` only for documented, caller-authorized recovery fields. Messages are safe to show and omit internal database, credential and storage details. |
 
 ## Response projections
 
-Only listed fields are exposed; ORM entities and their eager relations are never serialized directly. Summary objects are bounded and do not recursively embed related collections.
-
-| Projection | Fields |
+| Projection | Contents |
 | --- | --- |
-| `StateView` | `id`, `name`. |
-| `RouteView` | `id`, `origin` and `destination` as StateView, `active`. No trips/users embedded. |
-| `TripView` | `id`, `route` as RouteView, `departureAt`, `arrivalAt`, `displayTimeZone`, `capacity`, `basePrice`, `currency`, `active`. No tickets or buyers. |
-| `SeatView` | `id`, `seatNumber`, `status` (`available`, `held`, `sold`). No holder, reservation ID or another buyer's deadline. |
-| `AccountView` | `id`, `fullName`, `email`, `roles`, `identityStatus` (`not_submitted`, `uploading`, `pending`, `approved`, `rejected`, `failed`). Own account only. |
-| `ReservationView` | `id`, `trip` as TripView, effective `status`, `createdAt`, `expiresAt`, `closedAt` (nullable), `confirmationId` (nullable), `items` containing `seatId`, `seatNumber`, `unitPrice`, `currency`, plus derived `totalAmount`, `currency`. Owner only; no passenger drafts stored. |
-| `TicketView` | `id`, `confirmationId`, `trip` as TripView, `seatId`, `seatNumber`, `passengerFullName`, `unitPrice`, `currency`, `confirmedAt`. Owner only. |
-| `ConfirmationView` | `id`, `reservationId`, `confirmedAt`, `tickets` as TicketView array, derived `totalAmount`, `currency`, `paymentMode` fixed `no_charge`. It is not a payment receipt. |
-| `IdentityFileView` | `id`, `originalName`, `mediaType`, `sizeBytes`, `storageState`, `deleteAfter`, `deletedAt` (nullable timestamps), `downloadAvailable` boolean. No S3 location/version/digest. |
-| `IdentitySubmissionView` | `id`, `status`, `createdAt`, `submittedAt` (nullable), `uploadDeadlineAt`, `failureCode` (nullable), `files` as IdentityFileView array, `review` (null or `decision`, `reason`, `reviewedAt`). No reviewer identity in the buyer projection. |
-| Staff identity projection | IdentitySubmissionView plus `applicant` (`id`, `fullName`, `email`) and review `reviewerId`; deletion diagnostics limited to attempts, next attempt, sanitized code. No object keys or password fields. |
+| State and route | A state has `id` and `name`. A route has `id`, `origin` and `destination` as bounded states. |
+| Trip | `id`, `route`, `departureAt`, `arrivalAt`, `departureTimeZone`, `arrivalTimeZone`, `capacity`, `basePrice`, `currency`. Staff views add `salesStatus`, `revision` and nullable `firstReservedAt`. Preview adds a `seats` array. |
+| Public seat | `id`, `seatNumber` and effective `status` (`available`, `held` or `purchased`). Keep purchaser IDs and hold details private. |
+| Account | `id`, `fullName`, `email`, `roles` and `identityStatus`. |
+| Hold and cart | A hold has `id`, `seatId`, `seatNumber`, `unitPrice`, `currency`, effective `status` and `expiresAt`. A cart has `id`, `trip`, `tripSalesStatus`, `passengerCount`, `revision`, `liveHolds`, `totalAmount` and `currency`. |
+| Purchase and item | A purchase has `id`, `cartId`, `trip`, `purchasedAt`, `totalAmount` (original), `currency`, `paymentMode` fixed to `no_charge`, `status` and `items`. Each item has `id`, `seatId`, `seatNumber`, `unitPrice`, nullable `cancelledAt` and nullable `ticket`. |
+| Ticket | `id`, `purchasedSeatId`, `passengerFullName`, `seatNumber`, `trip`, `issuedAt`, `status` (`valid` or `cancelled`), and `qrPayload` equal to the ticket ID. |
+| Trip history | `purchaseId`, `trip`, `purchasedAt`, `purchaseStatus` and `remainingSeatCount`. |
+| Identity | An applicant’s submission has `id`, `status`, nullable `submittedAt` and nullable `decision` with `result`, `reason` and `reviewedAt`. Staff summaries include `applicant` with ID and name, `submissionId` and `status` (`pending`, `in_revision`, `approved` or `rejected`). The claim-scoped view alone includes `claimId` and file metadata. |
+| Staff profile | `id`, `fullName`, `contactEmail`, `role`, `status`, `revision` and `editing`. Only the editor gets their active `claimId`. Staff detail also provides `unfinishedReviewCount` for access-change preview. |
 
-ReservationView.closedAt can be null when effective status is expired but stored state has not been reconciled; expiresAt is the effective deadline. A stored confirmed state takes precedence over a now-past expiresAt. IdentityStatus is approved if an approved submission exists; otherwise it is the latest attempt's status, or not_submitted. File download availability considers status, storage state, actor and deadline, not just whether a row exists.
+## Accounts and sessions
 
-## Catalog operations
-
-Public catalog access is a **change from the current guarded CRUD**, not existing behavior. Staff means Employee or Admin.
-
-| Operation | Permission and input | Result and rules |
+| Operation | Access and input | Result |
 | --- | --- | --- |
-| `GET /states` | Public; list parameters | 200 StateView list. Catalog includes registered states, even without scheduled trips. |
-| `POST /states` | Staff; `name` trimmed 1–80 characters | 201 StateView. Case-insensitive normalized duplicates conflict; no arbitrary geographical code required. |
-| `GET /routes` | Public; optional `originStateId`, `destinationStateId`; list parameters | 200 active RouteView list. No hardcoded four-route limit. |
-| `GET /routes/:routeId` | Public | 200 RouteView; missing/inactive 404. |
-| `POST /routes` | Staff; `originStateId`, `destinationStateId`; optional `active` default true | 201 RouteView; known distinct states; duplicate directed pair 409. |
-| `PATCH /routes/:routeId` | Staff; only `active` boolean | 200 RouteView. No endpoint mutation or hard deletion. |
-| `GET /trips` | Public; optional `routeId`, `departureFrom`, `departureTo`; list parameters | 200 TripView list. Active route/trip and future departures only; time interval is inclusive from/exclusive to, and from must precede to. |
-| `GET /trips/:tripId` | Public | 200 TripView for active future trip; missing, inactive or departed 404. |
-| `GET /trips/:tripId/seats` | Public; valid discoverable trip | 200 single-resource envelope whose data has `tripId` and `seats` array ordered by seatNumber. Entire inventory, no pagination; expired holds project available. |
-| `POST /trips` | Staff; `routeId`, `departureAt`, `arrivalAt`, `displayTimeZone`, `capacity`, `basePrice`; optional currency MXN and active true | 201 TripView; active route required; future departure, arrival later, positive integer capacity, recognized zone and valid money. Creates numbered seats atomically. |
-| `PATCH /trips/:tripId` | Staff; optional create-trip fields | 200 TripView; at least one field. Structural fields allowed only before first reservation; active may change later. Same validation and locking as creation. |
-| `GET /admin/routes`, `GET /admin/trips` | Staff; same filters/list parameters plus optional `active` | 200 lists including inactive/past records when not filtered. Makes deactivated resources discoverable to staff without exposing them publicly. |
+| `POST /registrations` | Public, trusted origin. Multipart `fullName`, `email`, `password` and evidence parts named `files`. Required `Idempotency-Key`. | 202 after recording a recoverable attempt. Return `attemptId` and safe status without creating a session. Evidence becomes reviewable only after durable storage. |
+| `POST /session` | Public, trusted origin. Email and password. | 200 Account and a seven-day HttpOnly session cookie. Use Secure cookies in production. Credential failures get a generic 401. |
+| `DELETE /session` | Same-origin logout with applicable CSRF protection. | 204, end the authenticated session and clear the cookie. |
+| `GET /me` | Authenticated. | 200 own Account. Read current identity and effective roles. |
 
-State renaming/deletion, route deletion, trip deletion and changing existing route endpoints are outside this contract. Staff administration does not bypass historical immutability. Creating a route does not fabricate trips. Own historical booking projections may include inactive or past trip context even though public discovery excludes it.
+Resolve current role and active staff status on each staff request. Protect unsafe cookie-authenticated requests with CSRF and trusted-origin checks. Pending and rejected applicants can authenticate and browse. The sign-in flow returns the buyer to the requested task and refreshes cart and account state. The direct reset form in the discovery stories leaves ownership unverified. Resolve ownership verification before defining or exposing a password-reset mutation. Customer profile edits and erasure are customer-controlled. The fields and workflows for these actions need a separate decision.
+
+## Catalogue operations
+
+| Operation | Access and input | Result |
+| --- | --- | --- |
+| `GET /states`, `GET /routes`, `GET /routes/:routeId` | Public. Route lists accept origin and destination state IDs. | 200 lists or one route. An existing route may have zero open departures. |
+| `GET /trips`, `GET /trips/:tripId`, `GET /trips/:tripId/seats` | Public. Trip lists accept `routeId` and explicit-offset `departureFrom` / `departureTo` (inclusive start, exclusive end). | 200 open, future trips or inventory. Inventory returns `{ tripId, seats }` in `data`, ordered by seat number. Unavailable public trip details and inventory return 404. |
+| `POST /states`, `POST /routes` | Employee or Admin. State name, or known distinct origin/destination state IDs. | 201. A duplicate direction returns 409 and the existing route ID to staff. The reverse direction remains separate. |
+| `PATCH /states/:stateId` | Employee or Admin. Correct the display `name`. | 200 when the correction preserves affected protected itineraries. Return 409 `TRIP_LOCKED` if a protected trip would change. |
+| `GET /admin/trips`, `GET /admin/trips/:tripId` | Employee or Admin. List accepts the trip filters and `salesStatus`. | 200, including draft, open, closed and past trips. Detail supports a private preview with current itinerary, fare, numbered seats and revision. |
+| `POST /trips`, `PATCH /trips/:tripId` | Employee or Admin. Route, endpoint instants and zones, capacity and base fare. Patch takes an expected revision and at least one field. | 201 draft on create, 200 on update. Validate arrival after departure by instant. Create or rebuild the numbered inventory atomically when needed. A stale patch returns 409. If the first hold protects any submitted field, return `TRIP_LOCKED`. |
+| `POST /trips/:tripId/publish`, `POST /trips/:tripId/close` | Employee or Admin. Expected revision. | 200 new sales state. Publish a valid future draft or close an open trip. Closure leaves existing holds on their original deadlines and preserves purchase access. |
+
+Catalogue writes use `name`, `originStateId`, `destinationStateId`, `routeId`, `departureAt`, `departureTimeZone`, `arrivalAt`, `arrivalTimeZone`, `capacity`, `basePrice` and `revision` where applicable. Route endpoints remain fixed after creation. The duplicate-direction response provides `details.routeId` so staff can open the result with the usual route detail request.
 
 ## Booking operations
 
-These operations require authentication and access only the acting user's records. `GET /me` returns AccountView. Ownership is derived from the authentication subject, never a body/query user ID. Approval is checked at acquisition; it is not required merely to browse routes.
+All operations are purchaser-scoped and require an authenticated subject. Reads and writes on another buyer’s cart, purchase or ticket return 404.
 
-| Operation | Input | Result and rules |
+| Operation | Input | Result |
 | --- | --- | --- |
-| `POST /reservations` | Required Idempotency-Key; `tripId`, nonempty distinct `seatIds` array | 201 ReservationView after atomic allocation. Identity must be approved. All seats must belong to trip; requested count cannot exceed capacity. No price, passenger, owner, state or time input. Replay returns 200 current resource. |
-| `GET /me/reservations` | List parameters; optional `status` from reservation states | 200 ReservationView list. Filter uses effective status, including unmaterialized expiry. |
-| `GET /reservations/:reservationId` | Path ID only | 200 current ReservationView; other owner's record is 404. |
-| `POST /reservations/:reservationId/release` | Empty body | 200 ReservationView after releasing whole set; already released/expired returns current state; confirmed returns 409. Naturally idempotent. |
-| `POST /reservations/:reservationId/confirm` | Required Idempotency-Key; `passengers` array with `seatId`, `fullName` | 201 ConfirmationView. Exactly one item for each reserved seat, no duplicates/extras; trimmed name 1–200 characters. Entire reservation confirmed without charge. Replay/identical prior confirmation returns 200. |
-| `GET /me/confirmations` | List parameters | 200 ConfirmationView list scoped to buyer. |
-| `GET /confirmations/:confirmationId` | Path ID only | 200 ConfirmationView; other owner 404. |
-| `GET /me/tickets` | List parameters | 200 TicketView list scoped to buyer. |
-| `GET /tickets/:ticketId` | Path ID only | 200 TicketView; other owner 404. |
+| `GET /me/cart` | List parameters. | 200 cart entries with unexpired, unpaid holds or a still-open confirmed count. Use the returned data to recover after login or interruption. |
+| `PUT /me/cart/trips/:tripId` | `passengerCount`, a positive integer within capacity. Updating an existing entry also requires `cartId` and `revision`. | 201 new open entry or 200 updated entry for an open, future trip. A lower count than the number of live holds returns 409 until the buyer releases those seats. Existing holds keep their deadlines. |
+| `POST /me/cart/:cartId/holds` | One `seatId` and a required `Idempotency-Key`. | 201 new hold for an approved buyer when the trip is open, the seat is available and the cart has room. The seat becomes unavailable to other buyers as soon as the operation commits. |
+| `POST /me/cart/:cartId/holds/:holdId/release` | Empty body. | 200 current hold after independently releasing it. Repeating a release or releasing an expired hold returns its current state. A converted hold returns 409 with the owned purchase ID. |
+| `POST /me/cart/:cartId/checkout` | Cart `revision`, exact set of `holdIds` and a required `Idempotency-Key`. | 201 Purchase after converting the complete valid set for this trip. Requires a live hold for every confirmed passenger and a future departure. Existing holds remain eligible after sales close. A new key against a converted cart returns 409 `CART_ALREADY_CHECKED_OUT` with `details.purchaseId`. |
+| `GET /me/purchases`, `GET /me/purchases/:purchaseId` | List optionally filters by purchase state. | 200 own purchases, including those awaiting names or with cancelled items. |
+| `POST /me/purchases/:purchaseId/issue-tickets` | Required `Idempotency-Key` and `passengers` array. Provide one `{ purchasedSeatId, fullName }` per remaining uncancelled seat. Trim names and require 1–200 characters. | 201 updated Purchase with all tickets issued together. A changed seat set returns 409 so the UI can reload. A wholly cancelled purchase or a trip at or past departure cannot issue. |
+| `POST /me/purchases/:purchaseId/seats/:purchasedSeatId/cancel` | Empty body. | 200 updated Purchase. A first cancellation requires a time strictly before departure. It releases only the item’s seat and invalidates its ticket if issued. Repeating a completed cancellation returns current state, including after departure. |
+| `GET /me/tickets/:ticketId` | Path ID. | 200 own issued or cancelled ticket. The QR identifies the ticket and its current status determines validity. |
+| `GET /me/trips` | `scope=upcoming\|history`, list parameters. | 200 purchase-linked trip entries. Upcoming includes future departures with remaining seats. History includes departed trips and wholly cancelled purchases. |
 
-There is no `/v1` direct ticket creation/update/delete, partial confirmation, seat swap, hold renewal, payment or cancellation operation. Multiple holds per user are supported; no unstated one-hold-per-trip database uniqueness is introduced. Holding one's already-held seat under a fresh key conflicts rather than silently extending it. Identity files belong to the buyer, not each passenger.
+The original party fare is the final per-passenger fare times the confirmed count. The buyer may purchase for others. Purchase input carries hold IDs, with no passenger or payment fields. Name submission happens on the purchased items. Pending items contain no QR. Checkout, issuance and cancellation all evaluate the departure cutoff against database time after acquiring locks.
+
+For example, a cart of two has holds created two minutes apart. Checkout with both hold IDs after the older one expires returns 409 `HOLD_EXPIRED` and leaves the newer hold intact. If checkout completed before either expired and the response was lost, replay with the original key returns the same Purchase with 200 even after both old deadlines.
 
 ## Idempotency
 
-Use a nonempty Idempotency-Key of 1–128 visible ASCII characters on the three operations that require it: reserve, confirm and submit identity. The frontend generates an unpredictable key once per user intent and retains it through uncertain outcomes. Keys are scoped to authenticated actor and operation. The canonical request includes a confirmation's path reservation ID and normalized passenger assignments, or reservation trip/sorted seats. Upload hashing includes ordered file digests and validated metadata. Array reordering of seats/passengers alone does not change a command.
+Use one unpredictable key per operation intent. A key is 1–128 visible ASCII characters, scoped to the actor and operation. Registration uses a separate public-attempt namespace and safe replay verification. Fingerprint normalized input, including path IDs and sorted sets of holds or names. Use the same key for the same intent across timeouts.
 
-- Same key and matching input returns the same resource's **current** authorized projection, not a new allocation or a snapshot pretending an expired hold is active. Include `Idempotent-Replayed: true` on replay responses.
-- Same key with different canonical input returns 409 `IDEMPOTENCY_KEY_REUSED`. Never replace the recorded command.
-- A concurrent identical database command waits for its transaction; after commit it replays. Lock timeout returns 503 and the client retains the same key.
-- For confirmation with a new key after prior confirmation, identical passenger assignments recover the existing confirmation. Different assignments return 409 `CONFIRMATION_MISMATCH` and do not edit tickets.
-- Invalid input or a rolled-back booking failure leaves no committed command; retry may succeed if conditions change. An upload has durable processing/failed states because S3 is not part of the database transaction. A failed upload replay returns its failed submission; a new attempt requires a new key.
+- A matching booking replay returns 200 and the same authorized resource’s current state with `Idempotent-Replayed: true`. Replay precedes checks of the old deadline. A converted cart with matching original selection can recover its prior purchase by the original command or by reading owned purchases.
+- A reused key with changed input returns 409. New or materially changed intent uses a new key. A rolled-back operation commits no booking result. A duplicate attempt cannot extend a hold, add a second purchase to one cart or issue duplicate tickets.
+- Identity uploads have durable processing and failed states because content storage is separate from PostgreSQL. Recover the same attempt with the same key and files. Registration recovery never returns a login cookie or private evidence. Use an authenticated replacement attempt after a known failed upload or rejection.
 
 ## Identity operations
 
-| Operation | Permission and input | Result and rules |
+| Operation | Access and input | Result |
 | --- | --- | --- |
-| `POST /me/identity-submissions` | Authenticated owner; required Idempotency-Key; multipart `files` with one or two parts | 202 IdentitySubmissionView with Location pointing to its resource; accepted upload may be uploading or pending. Same-key replay is 202 while uploading, otherwise 200. No target user, status, reviewer, object key or content URL input. |
-| `GET /me/identity-submissions` | Owner; list parameters | 200 own IdentitySubmissionView history. |
-| `GET /me/identity-submissions/:submissionId` | Owner | 200 IdentitySubmissionView, including rejection/failure and retained review after file deletion. |
-| `GET /admin/identity-submissions` | Staff; optional status; list parameters | 200 staff projection list; status defaults to pending. Explicit status can request uploading, approved, rejected or failed. |
-| `GET /admin/identity-submissions/:submissionId` | Staff | 200 staff projection for review and retention follow-up. |
-| `POST /admin/identity-submissions/:submissionId/review` | Staff other than applicant; `decision` approved/rejected; rejection requires `reason` 1–500 characters | 201 updated staff projection after atomic decision. Exact repeat by same reviewer returns 200 without changing reviewedAt/deletion deadline; another decision/reviewer returns 409. Approval requires reason absent or null. |
-| `GET /identity-files/:fileId/content` | Owner or staff; status/retention authorization enforced | 200 binary attachment with correct verified media type and sanitized filename; no-store, no content sniffing. No S3 redirect or public URL. |
+| `GET /me/identity-submissions` | Authenticated applicant. | 200 own history and decisions, including prior rejection reasons. |
+| `POST /me/identity-submissions` | Authenticated applicant correcting rejected or failed evidence. Multipart `files`, required `Idempotency-Key`. | 202 recoverable submission, pending only after files are durable. A current upload, current pending review or existing approval blocks a new submission. |
+| `GET /admin/identity-submissions` | Employee or Admin. Optional `status` from staff submission statuses. | 200 summaries. Pending and **In revision** entries are visible by default. Filter by approved or rejected to see completed decisions. |
+| `POST /admin/identity-submissions/:submissionId/claim` | Employee or Admin. Empty body. | 201 exclusive applicant claim and review view. A repeat by the current claimant returns the same claim. Other reviewers get 409 and the status, with no evidence. |
+| `GET /admin/identity-submissions/:submissionId/claims/:claimId/files/:fileId` | Employee or Admin holding the exact active claim. | 200 attachment with a sanitized filename and no-store headers. A transient retrieval error leaves the review undecided. |
+| `POST /admin/identity-submissions/:submissionId/review` | Employee or Admin holding the exact active claim. `claimId`, `decision` (`approved` or `rejected`) and `reason` required for rejection or optional for approval. | 201 decision that atomically ends the claim. A repeat of the same result and claim ID by its original active reviewer returns 200. Other reviewers and stale claims cannot decide. |
 
-Allow JPG/JPEG, PNG or PDF names matching verified content; treat browser media types as untrusted hints. Zero bytes, malformed content and mismatched file structure are invalid. Each file maximum is 5,242,880 bytes; total content maximum is 10,485,760 bytes. Limit the file stream itself regardless of Content-Length; multipart transport overhead is not counted as file content. Use 400 for missing/extra parts or malformed metadata, 413 for byte limits, and 415 for unsupported/misrepresented content. All validation must pass before pending status is granted.
+Staff cannot review their own application. Claimants must still have staff access at download or decision time. Identity outcomes and correction information appear in the system. Acceptable evidence, review timing and content retention are unresolved. The [file lifecycle](database.md#file-lifecycle) records provisional design choices for validation and storage.
 
-A new submission is rejected with 409 while an earlier one is uploading/pending or after approval. Rejected/failed attempts can be replaced by a new submission with a fresh key, without changing previous rows. Downloads are allowed only for pending/approved/rejected submissions whose file is stored, not overdue and not failed/deleted. Before content is ready return 409; unavailable/due/deleted content returns 410. Other owners receive 404 before storage checks. A transient S3 error returns 503 without exposing location information.
+## Staff management operations
 
-At review time schedule deletion thirty days later for every file. A failed deletion does not restore download permission. Manual review has no implicit approval, automatic expiration or OCR. These API operations require a future S3 integration and recovery/deletion worker described in the [file lifecycle](database.md#file-lifecycle).
+Only an active admin can use these operations. Preview reads present target identity, current role, revision and edit state. The UI previews resulting authority and the effect of removal on unfinished reviews before submitting an access change.
+
+| Operation | Input | Result |
+| --- | --- | --- |
+| `GET /admin/staff`, `GET /admin/staff/:staffId` | Directory accepts search and optional role/status. | 200 list or profile. Default directory excludes removed staff and identifies entries pending activation. |
+| `POST /admin/staff` | `fullName`, login `email` and `role` (`Employee` or `Admin`). The login email initializes the staff contact email. | 201 pending profile with the selected role. A possible existing staff match returns 409 with `details.staffId` where the record is admin-visible. A conflict involving a customer login reveals no customer details. Credential delivery and additional duplicate matching rules are open. |
+| `POST /admin/staff/:staffId/edit-claim` | Empty body. | 201 exclusive edit claim and latest profile. Repeat by the holder recovers the claim. Other admins see **Editing** and receive 409. |
+| `DELETE /admin/staff/:staffId/edit-claim/:claimId` | Holder of the specified claim. | 204 explicit cancel. A stale claim cannot end a newer editor’s claim. |
+| `PATCH /admin/staff/:staffId` | `claimId`, `revision` and ordinary staff fields (`fullName`, `contactEmail`). | 200 updated profile with original role. A successful save closes the claim. Admins may edit their own ordinary details. |
+| `POST /admin/staff/:staffId/role`, `POST /admin/staff/:staffId/remove` | `claimId` and `revision`. The role operation also takes `role`. | 200 updated profile and closed claim. The actor must differ from the target. The transaction preserves an active admin. Removal invalidates staff authorization immediately and returns unfinished identity reviews to pending. |
 
 ## Access and errors
 
-Bearer or cookie authentication may supply the actor; neither permits trusting user IDs/roles sent in the body. The target authentication layer must validate the stable subject and current privileges. Cookie-authenticated unsafe methods require CSRF protection and trusted-origin enforcement, with HttpOnly/Secure production cookies. Session issuance and CSRF-token endpoints belong to the authentication increment; this specification does not claim the inherited cookie configuration already meets this requirement.
-
-| HTTP | Stable codes / conditions | Client consequence |
+| Status | Codes | Caller behavior |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR`, `INVALID_CURSOR` | Correct fields; never silently accept client price/owner/time overrides. |
-| 401 | `AUTHENTICATION_REQUIRED` | Authenticate, then recover current state before retrying. |
-| 403 | `FORBIDDEN`, `IDENTITY_REQUIRED`, `SELF_REVIEW_FORBIDDEN`, `CSRF_REJECTED` | Explain the missing permission/identity step; do not retry automatically. |
-| 404 | `NOT_FOUND` | Unknown or inaccessible private record; public inactive/missing catalog resource. |
-| 409 | `SEAT_UNAVAILABLE`, `RESERVATION_RELEASED`, `RESERVATION_CONFIRMED`, `CONFIRMATION_MISMATCH`, `TRIP_UNAVAILABLE`, `TRIP_DEPARTED`, `TRIP_LOCKED`, `DUPLICATE_RESOURCE` | Reload affected resource; no partial allocation or hidden correction. |
-| 409 | `IDEMPOTENCY_KEY_REUSED`, `IDENTITY_SUBMISSION_IN_PROGRESS`, `IDENTITY_ALREADY_APPROVED`, `REVIEW_ALREADY_FINAL`, `FILE_NOT_READY` | Recover existing resource or correct action; do not invent a replacement command on network retry. |
-| 410 | `RESERVATION_EXPIRED`, `FILE_UNAVAILABLE` | Obtain a new hold after new selection, or show content is unavailable. |
-| 413 / 415 | `FILE_TOO_LARGE` / `UNSUPPORTED_FILE_CONTENT` | Select compliant content; no pending verification created from invalid files. |
-| 503 | `RETRYABLE_TRANSACTION_FAILURE`, `STORAGE_UNAVAILABLE` | Outcome may be unknown to caller; retain key, recover state, and retry with backoff. |
+| 400 | `VALIDATION_ERROR`, `INVALID_CURSOR` | Correct inputs while retaining valid entries. |
+| 401 / 403 | `AUTHENTICATION_REQUIRED`, `FORBIDDEN`, `IDENTITY_REQUIRED`, `SELF_CHANGE_FORBIDDEN`, `CSRF_REJECTED` | Sign in, recover current authority, or explain the required step. |
+| 404 | `NOT_FOUND` | Show that the record or public trip is unavailable. |
+| 409 | `SEAT_UNAVAILABLE`, `CART_CHANGED`, `CART_INCOMPLETE`, `HOLD_EXPIRED`, `TRIP_UNAVAILABLE`, `TRIP_DEPARTED`, `TRIP_LOCKED`, `STALE_REVISION` | Reload the affected state. An incomplete checkout creates zero purchased seats. |
+| 409 | `PURCHASE_CHANGED`, `ALREADY_ISSUED`, `HOLD_ALREADY_PURCHASED`, `CART_ALREADY_CHECKED_OUT`, `IDEMPOTENCY_KEY_REUSED` | Recover the existing resource or correct the request. For converted owned carts and holds, use `details.purchaseId`. |
+| 409 | `REVIEW_CLAIMED`, `STAFF_EDIT_CLAIMED`, `CLAIM_LOST`, `REVIEW_ALREADY_FINAL`, `LAST_ACTIVE_ADMIN`, `DUPLICATE_RESOURCE`, `IDENTITY_SUBMISSION_IN_PROGRESS` | Preserve current state and present the applicable next step. |
+| 410 / 413 / 415 | `FILE_UNAVAILABLE`, `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_CONTENT` | Explain the evidence issue using the adopted file policy. |
+| 503 | `RETRYABLE_TRANSACTION_FAILURE`, `STORAGE_UNAVAILABLE` | Retry safely with the same key where applicable or recover the authoritative resource. |
 
-`SEAT_UNAVAILABLE` may include only conflicting seat IDs from the caller's requested set; never holder details. A failed confirmation due to expiry returns 410, while a GET of that reservation returns 200 with status expired. A previously confirmed reservation is recovered before evaluating its old expiry. Unhandled errors use a sanitized 500 `INTERNAL_ERROR`; clients treat mutations with lost/uncertain results as recoverable commands, not proven failures.
-
-Public contracts must be reviewed against [V-01 through V-18](README.md#proposed-verification-scenarios) before implementation acceptance. This document describes no executed API test.
+Evidence retrieval, role and status errors must never expose unrelated records. A failed or timed-out request alone is insufficient to infer checkout success. See the [proposed verification scenarios](README.md#proposed-verification-scenarios).

@@ -10,7 +10,7 @@ This increment provides a runnable local foundation: PostgreSQL, API database re
 
 Read the [specification](documentation/specification.md), [implementation plan](documentation/implementation-plan.md), and [verification record](documentation/verification.md).
 
-The [data-model specification](documentation/data-model/README.md) describes the proposed database, `/v1` backend contracts and frontend consumption, in that order. It includes dynamic routes, group reservations, seat exclusivity and mandatory identity verification. These are documented targets, not implemented purchasing features.
+The [data-model specification](documentation/data-model/README.md) describes the proposed database, `/v1` backend contracts and frontend consumption. It covers dynamic routes, independent seat holds, no-charge checkout, ticket issuance and cancellation, mandatory identity verification, and staff workflows.
 
 The [customer-experience catalogue](documentation/customer-experience/README.md) documents customer needs across the complete journey, from discovering destinations through payment, travel and aftercare. Its user stories are independent of the technical design and distinguish requested needs, proposals for validation and unresolved business policies.
 
@@ -66,6 +66,6 @@ Host frontend builds use standard Next output and `pnpm --filter chihuahuenos-we
 
 ## Workflow and constraints
 
-Work on `dev` with local Conventional Commits. No push or merge is part of this increment. Future purchases will be confirmed **without actual payment**. The agreed target uses ten-minute all-or-nothing holds on numbered seats and requires buyer identity approval before reserving; see the [data-model decisions](documentation/data-model/README.md#agreed-requirements-and-traceability). Implementation is pending.
+Work on `dev` with local Conventional Commits. No push or merge is part of this increment. In the v1 target, an approved buyer holds each selected numbered seat for ten minutes. Checkout purchases the complete live selection for one trip without charging, then the buyer supplies passenger names for ticket issuance. See the [data-model decisions](documentation/data-model/README.md#agreed-requirements-and-traceability). Implementation is pending.
 
 Next 14 is explicitly required and is [outside official support](https://nextjs.org/support-policy). This development foundation is not a production-readiness claim.
