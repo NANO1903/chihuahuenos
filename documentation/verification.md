@@ -37,3 +37,19 @@ Status: **documentation reviewed; proposed functionality not implemented or test
 | Review changed-file scope and Git whitespace validation | Changes are confined to Markdown in this repository; no source, dependency, runtime configuration, migration or generated artifact is changed. |
 
 No installation, build, application/database startup, HTTP exercise, S3 operation or automated behavior test was performed for this documentation increment. Foundation results above remain historical results from 2026-11-16, not reruns. All new [verification scenarios](data-model/README.md#proposed-verification-scenarios) are proposed and unexecuted. Implementation must validate real PostgreSQL races, storage failure recovery, authorization and frontend behavior before claiming those capabilities.
+
+
+## Backend v1 verification — 2026-11-30
+
+| Check | Result |
+| --- | --- |
+| TypeScript and build | TypeScript checks passed. Docker built the Nest API and Next shell from the frozen workspace lockfile. |
+| Existing Compose volume | Database, API, and web reported healthy. An API restart preserved two migration records and four seeded routes. Exact counts in the five inherited tables remained zero. |
+| Host HTTP smoke | `/health`, `/v1/routes`, and the Next shell returned 200. The inherited `/routes` endpoint returned 404. Missing and malformed v1 requests returned the documented error envelope. |
+| Admin bootstrap | The interactive Compose command accepted a synthetic password without terminal echo and created one active admin in a disposable database. |
+| Fresh database and API behavior | All 17 Jest tests passed. The integration suite initialized a disposable PostgreSQL database, reran migrations with zero pending migrations, and exercised the catalogue, identity review, accounts, booking, tickets, and staff management through HTTP. |
+| PostgreSQL concurrency | The suite covered competing holds, checkout waiting past expiry, first-hold catalogue protection, concurrent issuance and cancellation, exclusive review and edit claims, and competing admin demotions. It also covered the departure cutoff for checkout, issuance, and cancellation, plus ownership, CSRF, session expiry, and account deletion. |
+| Storage recovery | Controlled failures exercised same-key recovery after an upload acknowledgement was lost, and retry after version deletion failed. |
+| Live AWS S3 | The configured credentials received HTTP 403 on `CreateBucket`. Live upload, retrieval, and version deletion are pending a dedicated private versioned bucket. The pre-existing bucket reported a public policy and received no verification objects. See the [storage setup and smoke check](../README.md#first-admin-and-private-storage). |
+
+The integration suite uses synthetic documents and isolates business rows in its disposable database. Browser-based customer and staff workflows follow frontend implementation.

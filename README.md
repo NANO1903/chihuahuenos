@@ -4,13 +4,13 @@ Start with the [agent quick reference](documentation/QUICK_REFERENCE.md) to loca
 
 Ticket-purchasing project for Chihuahueños S.A. de C.V. Nest lives at the repository root and Next 14 in `frontend/`. Both use **pnpm**, one workspace, and one root lockfile.
 
-## Increment 1
+## Backend v1
 
-This increment provides a runnable local foundation: PostgreSQL, API database readiness, and a Spanish frontend shell. Inherited route/trip/ticket/reservation CRUD is **not a completed or concurrency-safe purchasing system**.
+The Nest API serves public catalogue reads, customer accounts, identity review, booking and ticketing, and staff administration under `/v1`. The Spanish Next frontend is the existing shell. Use the [API contracts](documentation/data-model/backend-contracts.md) for direct API integration.
 
 Read the [specification](documentation/specification.md), [implementation plan](documentation/implementation-plan.md), and [verification record](documentation/verification.md).
 
-The [data-model specification](documentation/data-model/README.md) describes the proposed database, `/v1` backend contracts and frontend consumption. It covers dynamic routes, independent seat holds, no-charge checkout, ticket issuance and cancellation, mandatory identity verification, and staff workflows.
+The [data-model specification](documentation/data-model/README.md) describes the database design, `/v1` backend contracts and planned frontend consumption. It covers dynamic routes, independent seat holds, no-charge checkout, ticket issuance and cancellation, mandatory identity verification, and staff workflows.
 
 The [customer-experience catalogue](documentation/customer-experience/README.md) documents customer needs across the complete journey, from discovering destinations through payment, travel and aftercare. Its user stories are independent of the technical design and distinguish requested needs, proposals for validation and unresolved business policies.
 
@@ -45,7 +45,27 @@ docker compose restart
 docker compose down
 ```
 
-The new named database volume survives restart and ordinary `down`. Do not use `down -v` unless intentionally deleting this project's data. Existing bind-mounted database files are not deleted or migrated. Schema synchronization is explicitly enabled only for this local-development stack, not a production workflow.
+The named database volume survives restart and ordinary `down`. The API applies versioned migrations at startup. The `v1` schema starts with four directional routes and empty trip inventory. The inherited public-schema tables remain available as an archive.
+
+## First admin and private storage
+
+Create the initial admin from an interactive terminal after Compose is healthy.
+
+```sh
+docker compose exec api node dist/v1/bootstrap-admin.js
+```
+
+The administrator assigns temporary staff passwords through the API. First sign-in requires password replacement before staff operations become available.
+
+Set `AWS_REGION`, `AWS_S3_BUCKET`, and `AWS_S3_PREFIX` in the ignored local `.env`. Use a dedicated versioned S3 bucket with all four bucket-level public-access blocks enabled, bucket-owner-enforced ownership, and server-side encryption. Compose accepts the standard `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and optional `AWS_SESSION_TOKEN`. Use short-lived credentials scoped to the configured bucket and object prefix. The service needs bucket public-access and versioning reads, version listings under its prefix, and scoped object write, read, version read and version delete access. Host deployments can use the AWS SDK credential provider chain.
+
+Public catalogue and non-file API operations can run before storage is configured. File operations return `503 STORAGE_UNAVAILABLE` until a supported private S3 bucket is available.
+
+```sh
+node --env-file=.env scripts/check-private-s3.mjs
+```
+
+This check writes and removes one synthetic file under the configured prefix's `smoke/` directory.
 
 ## Development and verification
 
@@ -55,6 +75,9 @@ pnpm --filter chihuahuenos-web dev
 pnpm --filter chihuahuenos-back build
 pnpm --filter chihuahuenos-web build
 pnpm --filter chihuahuenos-back test --runInBand
+# PowerShell with the project database service running
+$env:RUN_V1_INTEGRATION = "1"
+node --env-file=.env node_modules/jest/bin/jest.js --runInBand
 pnpm --filter chihuahuenos-web typecheck
 ```
 
@@ -66,6 +89,6 @@ Host frontend builds use standard Next output and `pnpm --filter chihuahuenos-we
 
 ## Workflow and constraints
 
-Work on `dev` with local Conventional Commits. No push or merge is part of this increment. In the v1 target, an approved buyer holds each selected numbered seat for ten minutes. Checkout purchases the complete live selection for one trip without charging, then the buyer supplies passenger names for ticket issuance. See the [data-model decisions](documentation/data-model/README.md#agreed-requirements-and-traceability). Implementation is pending.
+The backend v1 implementation is on `feat/backend-v1`. The integration suite creates and removes a disposable database using the local PostgreSQL connection. Use the `Origin` value configured in `CORS_ORIGINS` for login, registration, and unsafe requests. Send the session cookie and the `X-CSRF-Token` from login or `GET /v1/me` for authenticated writes. Keep Secure cookies enabled on HTTPS deployments. Compose uses HTTP on loopback.
 
 Next 14 is explicitly required and is [outside official support](https://nextjs.org/support-policy). This development foundation is not a production-readiness claim.

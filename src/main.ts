@@ -1,25 +1,18 @@
 import { NestFactory } from "@nestjs/core";
-import { AppModule } from "./app.module";
-import { ValidationPipe } from "@nestjs/common";
-import cookieParser from "cookie-parser";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ConfigService } from "@nestjs/config";
+import { AppModule } from "./app.module";
+import { configureHttp } from "./config/http";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const config = app.get(ConfigService);
-  app.enableCors({
-    origin: config.getOrThrow<string[]>("CORS_ORIGINS"),
-    credentials: true,
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
   });
-  app.use(cookieParser());
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  configureHttp(app);
   app.enableShutdownHooks();
-  await app.listen(config.getOrThrow<number>("PORT"), "0.0.0.0");
+  await app.listen(
+    app.get(ConfigService).getOrThrow<number>("PORT"),
+    "0.0.0.0",
+  );
 }
 void bootstrap();

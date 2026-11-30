@@ -1,8 +1,10 @@
 # Backend data contracts
 
-Status: **proposed**. The routes below use `/v1`. See the [database model](database.md) for persisted state and the [frontend guide](frontend-consumption.md) for the corresponding views.
+Status: **implemented for backend v1**. The routes below use `/v1`. See the [database model](database.md) for design and [verification](../verification.md) for executed checks. The [frontend guide](frontend-consumption.md) describes the planned client integration.
 
-## Current API boundary
+## Legacy API cutover
+
+The bootstrap registers `/v1` and the public `/health` probe. The inherited CRUD source and public-schema tables are available as historical references.
 
 The inherited [route](../../src/routes/routes.controller.ts), [trip](../../src/trips/trips.controller.ts), [reservation](../../src/seatreservation/seatreservation.controller.ts) and [ticket](../../src/tickets/tickets.controller.ts) controllers expose CRUD. Routes currently require authentication. Inherited booking DTOs accept fields such as buyer, price and timestamps that the target derives on the server.
 
@@ -43,7 +45,9 @@ The [inherited auth service](../../src/auth/auth.service.ts) signs a password ha
 | `DELETE /session` | Same-origin logout with applicable CSRF protection. | 204, end the authenticated session and clear the cookie. |
 | `GET /me` | Authenticated. | 200 own Account. Read current identity and effective roles. Include the customer's own `homeAddress`, `phoneNumber` and private picture reference when set. |
 | `PATCH /me/profile` | Authenticated customer. Update `fullName`, `homeAddress` or `phoneNumber`. | 200 updated own profile. |
-| `PUT /me/profile/picture` | Authenticated customer. Multipart `picture`. | 200 updated own profile with a private picture reference. |
+| `PUT /me/profile/picture` | Authenticated customer. One PNG or JPEG in multipart `picture`, up to 5 MiB. | 200 updated own profile with a private picture reference. |
+| `GET /me/profile/picture` | Authenticated customer. | 200 owner-only picture attachment, or 404 when absent. |
+| `PUT /session/password` | Restricted first-sign-in staff session, trusted origin and CSRF token. Body takes `password`. | 200 Account and a new seven-day session. Previous sessions are revoked. |
 | `DELETE /me` | Authenticated customer. Sent after explicit confirmation in the profile modal. | 204 after account deletion. Revoke all sessions and clear the session cookie. |
 
 Resolve current role and active staff status on each staff request. Protect unsafe cookie-authenticated requests with CSRF and trusted-origin checks. Pending and rejected applicants can authenticate and browse. The sign-in flow returns the buyer to the requested task and refreshes cart and account state. Password reset and account recovery are unavailable in v1 while ownership verification is unavailable. Profile changes and account deletion apply to the authenticated customer only. Follow the database model for historical records.
@@ -111,7 +115,8 @@ Only an active admin can use these operations. Preview reads present target iden
 | Operation | Input | Result |
 | --- | --- | --- |
 | `GET /admin/staff`, `GET /admin/staff/:staffId` | Directory accepts search and optional role/status. | 200 list or profile. Default directory excludes removed staff and identifies entries pending activation. |
-| `POST /admin/staff` | `fullName`, login `email` and `role` (`Employee` or `Admin`). The login email initializes the staff contact email. | 201 pending profile with the selected role. A possible existing staff match returns 409 with `details.staffId` where the record is admin-visible. A conflict involving a customer login reveals no customer details. Credential delivery and additional duplicate matching rules are open. |
+| `POST /admin/staff` | `fullName`, login `email` and `role` (`Employee` or `Admin`). The login email initializes the staff contact email. | 201 pending profile with the selected role. A possible existing staff match returns 409 with `details.staffId` where the record is admin-visible. A conflict involving a customer login reveals no customer details. The admin shares the temporary password outside the application. Additional duplicate matching rules remain open. |
+| `POST /admin/staff/:staffId/activate` | Active admin managing another staff member. Body takes `temporaryPassword`. | 200 active staff profile. Temporary credentials expire in 24 hours and permit only password replacement and logout after login. Reissuing a pending replacement revokes earlier sessions. |
 | `POST /admin/staff/:staffId/edit-claim` | Empty body. | 201 exclusive edit claim and latest profile. Repeat by the holder recovers the claim. Other admins see **Editing** and receive 409. |
 | `DELETE /admin/staff/:staffId/edit-claim/:claimId` | Holder of the specified claim. | 204 explicit cancel. A stale claim cannot end a newer editor’s claim. |
 | `PATCH /admin/staff/:staffId` | `claimId`, `revision` and ordinary staff fields (`fullName`, `contactEmail`). | 200 updated profile with original role. A successful save closes the claim. Admins may edit their own ordinary details. |
@@ -122,7 +127,7 @@ Only an active admin can use these operations. Preview reads present target iden
 | Status | Codes | Caller behavior |
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR`, `INVALID_CURSOR` | Correct inputs while retaining valid entries. |
-| 401 / 403 | `AUTHENTICATION_REQUIRED`, `FORBIDDEN`, `IDENTITY_REQUIRED`, `SELF_CHANGE_FORBIDDEN`, `CSRF_REJECTED` | Sign in, recover current authority, or explain the required step. |
+| 401 / 403 | `AUTHENTICATION_REQUIRED`, `PASSWORD_CHANGE_REQUIRED`, `FORBIDDEN`, `IDENTITY_REQUIRED`, `SELF_CHANGE_FORBIDDEN`, `CSRF_REJECTED` | Sign in, recover current authority, or explain the required step. |
 | 404 | `NOT_FOUND` | Show that the record or public trip is unavailable. |
 | 409 | `SEAT_UNAVAILABLE`, `CART_CHANGED`, `CART_INCOMPLETE`, `HOLD_EXPIRED`, `TRIP_UNAVAILABLE`, `TRIP_DEPARTED`, `TRIP_LOCKED`, `STALE_REVISION` | Reload the affected state. An incomplete checkout creates zero purchased seats. |
 | 409 | `PURCHASE_CHANGED`, `ALREADY_ISSUED`, `HOLD_ALREADY_PURCHASED`, `CART_ALREADY_CHECKED_OUT`, `IDEMPOTENCY_KEY_REUSED` | Recover the existing resource or correct the request. For converted owned carts and holds, use `details.purchaseId`. |

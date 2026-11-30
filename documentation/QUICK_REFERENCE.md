@@ -1,5 +1,7 @@
 # Chihuahueños agent quick reference
 
+The running API is registered through [V1Module](../src/v1/v1.module.ts). Its versioned [database migration](../src/v1/schema.ts) creates the v1 schema. Use the inherited modules below as historical references.
+
 Start with the question you need to answer. **For current behavior, follow the source and tests. For intended customer behavior, start with the v1 decision register.** The project combines a runnable Nest API, a Next 14 frontend shell and PostgreSQL with specifications for a larger ticketing system.
 
 ## Requirements and decisions
@@ -31,7 +33,7 @@ Use the customer decision register and confirmed role-specific stories for v1 ac
 
 - **Packages and commands.** Nest lives at the root and Next in `frontend/`. Use pnpm throughout. The [backend manifest](../package.json) pins pnpm and defines API scripts. The [frontend manifest](../frontend/package.json) defines web scripts. Both use the [workspace declaration](../pnpm-workspace.yaml) and [shared lockfile](../pnpm-lock.yaml).
 - **Local configuration.** Start with [example environment variables](../.env.example), [validation rules](../src/config/environment.ts) and the [local setup script](../scripts/setup-local-env.mjs). The generated local environment contains secrets. Use the example when documenting settings.
-- **Containers.** [Compose](../docker-compose.yml) defines database, API and web services, dependencies, ports and persistent storage. The shared [Dockerfile](../Dockerfile) defines build targets. Local startup enables schema synchronization, so use source inspection for a read-only review.
+- **Containers.** [Compose](../docker-compose.yml) defines database, API and web services, dependencies, ports and persistent storage. The shared [Dockerfile](../Dockerfile) defines build targets. API startup applies versioned migrations with schema synchronization disabled.
 - **Build and lint.** See [Nest CLI settings](../nest-cli.json), [backend TypeScript](../tsconfig.json), [backend build exclusions](../tsconfig.build.json), [backend ESLint](../eslint.config.mjs), [Next settings](../frontend/next.config.mjs), [web TypeScript](../frontend/tsconfig.json) and [web ESLint](../frontend/.eslintrc.json).
 
 For a quick repository inventory, run `git ls-files` at the project root. To trace one rule across documents, use a command such as `rg -n 'DEC-04' documentation`. To find its current enforcement, continue from the relevant controller into the service and entity.

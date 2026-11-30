@@ -10,4 +10,5 @@ postgres
 .tmp
 .temp
 documentation
+src/aws
 *.log
