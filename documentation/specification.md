@@ -11,7 +11,7 @@ The [data-model specification](data-model/README.md) defines the proposed v1 des
 - R-01: Load routes dynamically from the database, initially Oaxaca → Puebla, Chihuahua → Nuevo León, Baja California Norte → Baja California Sur, and Chihuahua → CDMX, with future additions requiring no frontend edit. Routes are direct and directional between states; reverse routes require separate records. Schedules, fares, capacities and trip time zones are staff-supplied, not inferred.
 - R-02: Each successful seat selection creates an exclusive ten-minute hold with independent expiry and release. Checkout requires the complete live selection for one trip. Separate departure and arrival zones govern local display.
 - R-03: First-version checkout creates a durable purchase without charging. Names follow checkout and tickets issue once all remaining seats have a name. The purchaser can cancel an individual seat or ticket before departure.
-- R-04: Collect identity evidence during registration and require manual approval before acquiring holds. An employee or admin claims the applicant exclusively before review. Acceptable evidence, timing and retention remain open. See the [identity lifecycle](data-model/database.md#file-lifecycle).
+- R-04: Collect identity evidence during registration and require manual approval before acquiring holds. An employee or admin claims the applicant exclusively before review. Require one official ID in PNG, JPG or PDF up to 5 MiB, retained for 30 days after approval or rejection. Review timing and retention of unreviewed files and audit records remain open. See the [identity lifecycle](data-model/database.md#file-lifecycle).
 - R-05: Use Nest, Next 14, and one Docker Compose stack.
 
 ## Foundation acceptance

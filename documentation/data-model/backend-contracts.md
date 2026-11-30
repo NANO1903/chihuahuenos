@@ -41,9 +41,12 @@ The [inherited auth service](../../src/auth/auth.service.ts) signs a password ha
 | `POST /registrations` | Public, trusted origin. Multipart `fullName`, `email`, `password` and evidence parts named `files`. Required `Idempotency-Key`. | 202 after recording a recoverable attempt. Return `attemptId` and safe status without creating a session. Evidence becomes reviewable only after durable storage. |
 | `POST /session` | Public, trusted origin. Email and password. | 200 Account and a seven-day HttpOnly session cookie. Use Secure cookies in production. Credential failures get a generic 401. |
 | `DELETE /session` | Same-origin logout with applicable CSRF protection. | 204, end the authenticated session and clear the cookie. |
-| `GET /me` | Authenticated. | 200 own Account. Read current identity and effective roles. |
+| `GET /me` | Authenticated. | 200 own Account. Read current identity and effective roles. Include the customer's own `homeAddress`, `phoneNumber` and private picture reference when set. |
+| `PATCH /me/profile` | Authenticated customer. Update `fullName`, `homeAddress` or `phoneNumber`. | 200 updated own profile. |
+| `PUT /me/profile/picture` | Authenticated customer. Multipart `picture`. | 200 updated own profile with a private picture reference. |
+| `DELETE /me` | Authenticated customer. Sent after explicit confirmation in the profile modal. | 204 after account deletion. Revoke all sessions and clear the session cookie. |
 
-Resolve current role and active staff status on each staff request. Protect unsafe cookie-authenticated requests with CSRF and trusted-origin checks. Pending and rejected applicants can authenticate and browse. The sign-in flow returns the buyer to the requested task and refreshes cart and account state. The direct reset form in the discovery stories leaves ownership unverified. Resolve ownership verification before defining or exposing a password-reset mutation. Customer profile edits and erasure are customer-controlled. The fields and workflows for these actions need a separate decision.
+Resolve current role and active staff status on each staff request. Protect unsafe cookie-authenticated requests with CSRF and trusted-origin checks. Pending and rejected applicants can authenticate and browse. The sign-in flow returns the buyer to the requested task and refreshes cart and account state. Password reset and account recovery are unavailable in v1 while ownership verification is unavailable. Profile changes and account deletion apply to the authenticated customer only. Follow the database model for historical records.
 
 ## Catalogue operations
 
@@ -99,7 +102,7 @@ Use one unpredictable key per operation intent. A key is 1–128 visible ASCII c
 | `GET /admin/identity-submissions/:submissionId/claims/:claimId/files/:fileId` | Employee or Admin holding the exact active claim. | 200 attachment with a sanitized filename and no-store headers. A transient retrieval error leaves the review undecided. |
 | `POST /admin/identity-submissions/:submissionId/review` | Employee or Admin holding the exact active claim. `claimId`, `decision` (`approved` or `rejected`) and `reason` required for rejection or optional for approval. | 201 decision that atomically ends the claim. A repeat of the same result and claim ID by its original active reviewer returns 200. Other reviewers and stale claims cannot decide. |
 
-Staff cannot review their own application. Claimants must still have staff access at download or decision time. Identity outcomes and correction information appear in the system. Acceptable evidence, review timing and content retention are unresolved. The [file lifecycle](database.md#file-lifecycle) records provisional design choices for validation and storage.
+Staff cannot review their own application. Claimants must still have staff access at download or decision time. Identity outcomes and correction information appear in the system. Registration and correction accept one official ID file in PNG, JPG or PDF, up to 5 MiB. Reject oversized or unsupported content before it enters review. Retain the file for 30 days after approval or rejection. Review timing and unreviewed-file and audit retention remain open. See the [file lifecycle](database.md#file-lifecycle).
 
 ## Staff management operations
 

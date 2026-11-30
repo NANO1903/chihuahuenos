@@ -19,17 +19,18 @@ Status: **proposed v1 design**. Customer behavior follows the [v1 service decisi
 | DM-05 | Exclusive per-trip seat allocation, exact checkout set and safe command retries | DEC-04, DEC-08 · CUS-038–039 | [Concurrency](database.md#concurrency-protocol) · [Idempotency](backend-contracts.md#idempotency) | V-05–10 |
 | DM-06 | No-charge purchases survive hold expiry. Tickets issue after names. Individual cancellation closes at departure. | DEC-08–09, DEC-13 · CUS-040–044, CUS-057, CUS-060–061 | [Booking states](database.md#booking-states) · [Booking operations](backend-contracts.md#booking-operations) | V-04, V-09–10, V-20–21, V-28 |
 | DM-07 | Identity evidence at registration, manual review, correction and approval before holds | DEC-07, DEC-10 · CUS-026–031 · EMP-001–005 · ADM-011 | [Identity records](database.md#identity-records) · [Identity operations](backend-contracts.md#identity-operations) | V-11, V-13–14, V-22 |
-| DM-08 | Private evidence storage and recoverable uploads. Accepted evidence and review timing remain open. | DEC-07 · CUS-027–029 · EMP-002 | [File lifecycle](database.md#file-lifecycle) | V-12–14 |
-| DM-09 | Evidence retention, download cutoff and cleanup policy open | DEC-17 · CUS-030 | [File lifecycle](database.md#file-lifecycle) | V-15 |
+| DM-08 | Private evidence storage and recoverable uploads. Accept one official ID in PNG, JPG or PDF up to 5 MiB. Review timing remains open. | DEC-07 · CUS-027–029 · EMP-002 | [File lifecycle](database.md#file-lifecycle) | V-12–14 |
+| DM-09 | Identity file retention for 30 days after review, with download cutoff and cleanup | DEC-17 · CUS-030 | [File lifecycle](database.md#file-lifecycle) | V-15 |
 | DM-10 | Seven-day sessions, private account and cart recovery, server-owned pricing and authorization | DEC-01, DEC-03, DEC-10 · CUS-019–025, CUS-063 | [Sessions](backend-contracts.md#accounts-and-sessions) · [Data boundaries](frontend-consumption.md#data-boundaries) | V-03, V-11, V-16, V-18 |
 | DM-11 | Admin staff management, exclusive profile edit, immediate privilege enforcement, active admin continuity and review release on removal | ADM-001–010 | [Staff records](database.md#accounts-and-staff) · [Staff operations](backend-contracts.md#staff-management-operations) | V-22–25 |
 | DM-12 | Spanish interaction, status, in-system notifications, accessible help and recovery. | DEC-10, DEC-12, DEC-15 · CUS-069–076 | [Accessible feedback](frontend-consumption.md#accessible-feedback-and-recovery) | V-11, V-18, V-26 |
+| DM-13 | Customer profile edits and confirmed self-service account deletion | DEC-19 · CUS-024 | [Account contracts](backend-contracts.md#accounts-and-sessions) | V-29 |
 
 ## Design defaults and open decisions
 
 UUIDs, UTC API instants, exact MXN amounts, private S3 storage and per-trip serialization are proposed technical choices. The trip retains the IANA zone for each endpoint. Search-date boundaries use the explicitly labeled search zone. Catalogue changes appear on the next successful read.
 
-Acceptable evidence and review timing, retention and credential recovery need product decisions. The earlier format, size and deletion-window proposals are conditional. Staff credential delivery, additional duplicate matching rules, and recovery of abandoned reviewer or profile-edit claims remain open. The customer stories preserve wider discovery, including payment, refunds, boarding, assistance and case management, with their v1 scope marked there.
+Review timing, unreviewed-file retention, audit retention and the treatment of history on account deletion need product decisions. Password reset is unavailable in v1. Staff credential delivery, additional duplicate matching rules, and recovery of abandoned reviewer or profile-edit claims remain open. The customer stories preserve wider discovery, including payment, refunds, boarding, assistance and case management, with their v1 scope marked there.
 
 ## Proposed verification scenarios
 
@@ -48,10 +49,10 @@ These are future acceptance checks. Use independent real PostgreSQL connections 
 | V-09 | Lose the successful checkout response, retry with the same key and try again with another key. | Recover the existing purchase without duplicating items or charging. The original cart can produce only one purchase. |
 | V-10 | Repeat an uncertain name submission and interrupt issuance during a write. | At most one ticket per item. Failure rolls back all issuance changes. |
 | V-11 | Register, sign in while pending, get rejected, submit a correction and obtain approval. | Browse throughout, see the review outcome in the system, and acquire holds only after approval. |
-| V-12 | With approved evidence rules, submit missing, oversized, unsupported and valid evidence. | Invalid evidence never becomes reviewable. Valid evidence is pending only after durable receipt. |
+| V-12 | Submit missing, oversized, unsupported and valid evidence. | Invalid evidence never becomes reviewable. Valid evidence is pending only after durable receipt. |
 | V-13 | Fail part of the storage write or database finalization, then retry. | An incomplete attempt cannot be reviewed. Recovery reuses the same attempt and reconciles orphaned content. |
 | V-14 | Request another buyer’s records, try to open evidence without the active claim and race two claimants for the same applicant. | Private records stay private. The winning claimant can open evidence and decide. Others see the in-revision state. |
-| V-15 | With a retention policy adopted, reach its cutoff and fail deletion of a versioned object. | Downloads stop at cutoff. Failed deletion is tracked and retried. Only confirmed content removal is marked deleted. |
+| V-15 | Reach the 30-day post-review cutoff and fail deletion of a versioned object. | Downloads stop at cutoff. Failed deletion is tracked and retried. Only confirmed content removal is marked deleted. |
 | V-16 | Inspect projections and submit cookie-authenticated writes without CSRF protection. | Sensitive fields and other buyers’ data stay private. Unsafe requests fail without authorized CSRF proof. |
 | V-17 | Race a catalogue edit with the first hold, try to rename a state on the resulting protected itinerary, and close sales with live holds or purchases. | Protected edits fail. Closure blocks discovery and new holds, honors valid checkout and retains existing purchases and history. |
 | V-18 | Reopen the cart after session expiry and recover a timed-out operation in another tab. | Only live holds are recovered. The server state replaces stale UI assumptions, without a duplicate purchase. |
@@ -65,3 +66,4 @@ These are future acceptance checks. Use independent real PostgreSQL connections 
 | V-26 | Use the customer and staff workflows on narrow screens with touch, keyboard and assistive technology, then simulate an API failure. | Help remains operable, essential terms are visible, and loading, empty, conflict and failure states have distinct feedback. |
 | V-27 | Hold seats for two trips and check out one. Try including a hold from the other trip. | Checkout affects only its trip. Other live holds stay in the cart and a cross-trip selection cannot be purchased. |
 | V-28 | Race name submission with cancellation of one pending seat. | If cancellation wins, stale names produce a conflict and can be resubmitted for remaining seats. If issuance wins, cancellation invalidates only the affected ticket and releases its seat. |
+| V-29 | Edit the four customer profile fields. Cancel account deletion, then confirm it. | Cancel preserves the account. Confirm removes access in all sessions. Another user cannot edit or delete the account. |

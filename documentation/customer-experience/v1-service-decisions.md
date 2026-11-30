@@ -10,7 +10,7 @@ These agreed product rules govern v1 acceptance. Implementation and behavior ver
 | DEC-04 | Agreed | Confirm passenger count before seat selection. Each successful selection immediately holds that individual seat for ten minutes and signals its unavailability to other users. Deselection or expiry releases that seat independently. My cart can contain multiple trips. Checkout covers one trip and requires the full count of valid seats. |
 | DEC-05 | Agreed | After purchase, enter one passenger name per purchased seat. Purchasers can buy for other people without passenger accounts or links between users. |
 | DEC-06 | Agreed | Buyers choose available seats, including nonadjacent seats, at the same final fare without seat fees. |
-| DEC-07 | Agreed in part | Collect identity evidence once during registration. Employees review it manually. Pending or rejected buyers can sign in and browse. Approval is required to reserve. Rejected applicants can correct their registration submission. Passengers supply no separate registration evidence. OCR and facial recognition are outside v1. Acceptable evidence and review timing still need clarification. |
+| DEC-07 | Agreed in part | Collect one official ID during registration as PNG, JPG or PDF, up to 5 MiB. Employees review it manually. Pending or rejected buyers can sign in and browse. Approval is required to reserve. Rejected applicants can correct their registration submission. Passengers supply no separate registration evidence. OCR and facial recognition are outside v1. Review timing remains open. |
 | DEC-08 | Agreed | “Go to pay” in the cart completes a no-charge purchase of all valid seats for the selected trip together. V1 skips payment processing. Purchased seats immediately stop expiring, including while passenger names are outstanding. An incomplete or expired selection cannot produce a partial purchase or success message. |
 | DEC-09 | Agreed | My tickets lists incomplete purchases under **Passenger details required**. Resume name entry or cancel an individual purchased seat before departure. At departure, name entry and issuance close and the unfinished purchase remains visible in history. Once all required names are supplied before departure, issue tickets immediately and show the overview for that purchase. Each issued ticket shows its ID, passenger name, origin, destination, travel dates and times, and a QR encoding the ticket ID. Pending entries have no usable ticket or QR. Issued tickets remain accessible in My tickets. |
 | DEC-10 | Agreed | Information and notifications appear in the system only. The purchaser delivers each ticket to its passenger. Email, SMS and third-party messaging are outside v1. |
@@ -20,12 +20,13 @@ These agreed product rules govern v1 acceptance. Implementation and behavior ver
 | DEC-14 | Deferred for v1 | Refunds and financial disputes. |
 | DEC-15 | Deferred for v1 | Customer support cases, escalation and lost-property services. Contextual help remains in scope. |
 | DEC-16 | Deferred for v1 | Receipts and invoicing. |
-| DEC-17 | Deferred for v1 | Additional privacy-management workflows. Document retention and other privacy policy details remain unresolved. |
+| DEC-17 | Agreed in part | Retain identity files for 30 days after approval or rejection, then delete them. Retention for unreviewed files and audit records remains open. Additional privacy workflows are deferred except for account deletion under DEC-19. |
 | DEC-18 | Agreed | Each trip has departure and arrival time zones assigned in the database. Display departure in the origin zone and arrival in the destination zone with their respective local dates. |
+| DEC-19 | Agreed | Customers can edit their own name, home address, phone number and profile picture. At any time, a signed-in customer can choose to delete their account from their profile and confirm in a modal. |
 
 ## Account recovery limitation
 
-From login or registration, Forgot my password leads directly to a password-reset form without email verification, MFA or another ownership check. If an account identifier suffices, anyone who knows it can take over the account. This flow cannot establish that the requester owns the account.
+Account recovery and password reset are unavailable in v1 while there is no way to verify account ownership.
 
 ## Acceptance walkthroughs
 
@@ -37,4 +38,4 @@ From login or registration, Forgot my password leads directly to a password-rese
 
 ## Technical design and open policies
 
-The proposed [database model](../data-model/database.md), [backend operations](../data-model/backend-contracts.md) and [frontend flows](../data-model/frontend-consumption.md) follow these decisions. Accepted identity evidence, review timing, retention and account-recovery ownership checks still need decisions before their respective flows can be implemented.
+The proposed [database model](../data-model/database.md), [backend operations](../data-model/backend-contracts.md) and [frontend flows](../data-model/frontend-consumption.md) follow these decisions. Review timing, unreviewed-file and audit retention, and the treatment of historical records on account deletion remain open.

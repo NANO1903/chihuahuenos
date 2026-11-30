@@ -51,6 +51,7 @@ The seat-to-hold and seat-to-purchase relationships show historical rows. The cu
 | Record | Stored data and invariants |
 | --- | --- |
 | User | UUID, normalized unique login email, name, credential hash where provisioned, and timestamps. The session resolves a stable user ID. The effective identity status comes from verification records. |
+| Customer profile | User ID, name, home address, phone number and private profile-picture reference. Only the owner can edit these fields or request account deletion. |
 | Session | User ID, verifier digest, issue time, expiry exactly seven days after issuance and nullable revocation time. Logout revokes the session. Each request resolves current actor permissions. |
 | Staff profile | UUID, user ID (unique), staff display name and contact email, role (`Employee` or `Admin`), status (`pending_activation`, `active`, `removed`) and revision. Admin includes employee authority. A pending profile is visible to admins after creation and does not count toward active admin continuity. |
 | Staff edit claim | One active claim per staff profile. Contains a generated claim ID, editor ID, target ID, starting revision and claim time. A successful save or explicit cancel releases it. An older claim ID cannot save after the profile has been reclaimed. |
@@ -59,6 +60,8 @@ The seat-to-hold and seat-to-purchase relationships show historical rows. The cu
 An active admin can edit their own ordinary staff details. Staff contact email is separate from the account’s login email. Role changes and removal target another staff member. Active roles are read from the database on each staff request, including those made with an existing session. Staff authority grants review, catalogue or staff-management actions as applicable. Customer profile modification and account erasure belong to the customer. Ticket cancellation belongs to the purchaser.
 
 Serialize changes to staff access under a common authorization lock. Staff writes take its shared side before locking the affected resources and recheck current privileges. Role changes, removal and activation take its exclusive side, recheck the actor and protect the last active admin in the same transaction. Removal clears the former staff member’s unfinished review claims and releases staff edit claims held by them or on their profile. Demotion to Employee releases their admin edit claims and preserves employee review authority. Keep initial credential delivery, additional duplicate matching criteria and abandoned edit recovery open.
+
+On confirmed deletion, disable sign-in, revoke all sessions and remove the editable customer profile data, including its picture. Keep a non-authenticating account reference where needed to preserve relational integrity. The handling of linked bookings, identity and audit history requires a separate policy decision.
 
 ## Catalogue and trips
 
@@ -132,7 +135,7 @@ Collect evidence as part of registration. Pending and rejected applicants can si
 2. Upload outside long database transactions under unique server-generated keys. Record verified content metadata and object versions where applicable. Transition to pending only after all files are durable. A failed or interrupted attempt remains outside the review queue. Reconcile uncertain writes by object identity, prevent late uploads from finalizing a failed attempt and track orphaned content for cleanup.
 3. Serve evidence through the authorized backend for the active claimant with no shared caching or public object URLs. Keep evidence, credential material and storage references out of public or staff-directory responses. If an object is unavailable, keep the submission undecided and allow a valid claimant to retry retrieval.
 
-Accepted evidence, review timing and file/audit retention are open product decisions. The earlier one-to-two JPG/PNG/PDF files, 5 MiB per file and thirty-day post-review deletion design are technical candidates. Pending-file retention remains open. Once retention is agreed, enforce download cutoffs and track deletion, retries and removal of applicable object versions. Preserve review decisions according to the agreed retention policy.
+Accept one official ID file in PNG, JPG or PDF, up to 5 MiB (5,242,880 bytes). Validate actual content type and size before making it reviewable. Record the deletion deadline as 30 days after approval or rejection. Deny downloads at the deadline and track deletion, retries and removal of applicable object versions. Review timing, unreviewed-file retention and audit retention remain open.
 
 ## Migration and compatibility gaps
 

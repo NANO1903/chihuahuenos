@@ -5,7 +5,7 @@ The original stories and discovery criteria below preserve the full customer jou
 | Adapted stories | V1 acceptance |
 | --- | --- |
 | CUS-007, CUS-014, CUS-032 | Confirm the passenger count, then select seats. Review the full seat count and fare per trip before checkout. Names follow purchase. |
-| CUS-020, CUS-023 | Sign in before buying. Recovery uses the direct reset form with the ownership limitation documented under DEC-01. |
+| CUS-020, CUS-023 | Sign in before buying. Account recovery and password reset are unavailable in v1. |
 | CUS-034, CUS-035, CUS-038 | Go to pay completes a no-charge purchase. After interruption check My tickets for purchased seats or My cart for live holds. |
 | CUS-040, CUS-042–044 | Complete missing passenger names in My tickets. Issued tickets appear in the overview and My tickets. The buyer delivers each ticket. |
 | CUS-051, CUS-075, CUS-076 | Use in-system information and accessible contextual help. Additional communication channels, case management and privacy-management workflows are deferred. |
@@ -343,7 +343,7 @@ As a customer who cannot use the usual sign-in method, I want a safe recovery pa
 
 ### CUS-024 — Keep personal and contact information accurate
 
-**V1 scope — Requires clarification.**
+**V1 scope — Adapted.** DEC-19 allows editing name, home address, phone number and profile picture, plus account deletion with confirmation in the profile.
 
 As a customer, I want to review and correct my personal and contact details so that travel communications and relevant records reach the right person.
 
@@ -387,7 +387,7 @@ As a customer, I want to know why identification is requested and when it is req
 
 ### CUS-027 — Know what evidence is acceptable
 
-**V1 scope — Requires clarification.**
+**V1 scope — Adapted.** DEC-07 requires one official ID in PNG, JPG or PDF, up to 5 MiB.
 
 As a customer required to identify myself, I want clear document and quality requirements so that I can prepare acceptable evidence without repeated guesswork.
 
@@ -431,7 +431,7 @@ As a customer awaiting identity review, I want to understand its current status 
 
 ### CUS-030 — Understand privacy and document control
 
-**V1 scope — Requires clarification.**
+**V1 scope — Adapted.** DEC-17 sets a 30-day file retention period after review. Retention for unreviewed files and audit records remains open.
 
 As a customer providing sensitive evidence, I want to know how it is used, who may access it and what happens to it later so that I can make an informed decision about submitting it.
 

@@ -18,9 +18,9 @@ Environment configuration supplies DB connection, JWT secret, CORS, API port, an
 
 The [data-model documentation](data-model/README.md) describes the proposed v1 database, backend contracts and frontend consumption, with traceability to customer, employee and admin requirements.
 
-1. Authentication and staff access. Implement stable user identity, safe session and response fields, ownership checks and current staff permissions. Implement the staff directory, profile-edit claims and serialized privilege changes. Resolve account-recovery ownership checks and staff credential delivery before delivering those flows.
+1. Authentication and staff access. Implement stable user identity, safe session and response fields, ownership checks and current staff permissions. Implement the staff directory, profile-edit claims and serialized privilege changes. Include customer profile editing and confirmed self-service deletion. Account recovery is unavailable in v1. Staff credential delivery remains open.
 2. Data model and catalogue. Inspect existing rows and resolve migration ambiguities. Implement migrations, directional routes, two endpoint zones, trip previews, numbered inventory and first-hold protection.
-3. Registration identity review. Resolve applicable evidence and retention rules, then implement private evidence storage, upload recovery, exclusive applicant claims, reviewer removal handling and manual decisions. Gate new holds on approval.
+3. Registration identity review. Implement official ID validation, 30-day post-review file retention, private evidence storage, upload recovery, exclusive applicant claims, reviewer removal handling and manual decisions. Gate new holds on approval.
 4. Booking and ticketing. Implement independent seat holds, atomic per-trip checkout without charging, names and ticket issuance after purchase, and per-seat cancellation before departure. Exercise retry and race scenarios on PostgreSQL. Route legacy mutations through the new invariants or retire them at cutover.
 5. Next customer and staff UI. Implement Spanish discovery, account recovery of live cart selections, pending purchase completion, trip history, accessible feedback and staff workflows using the proposed contracts.
 
