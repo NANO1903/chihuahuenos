@@ -53,3 +53,11 @@ No installation, build, application/database startup, HTTP exercise, S3 operatio
 | Live AWS S3 | The configured credentials received HTTP 403 on `CreateBucket`. Live upload, retrieval, and version deletion are pending a dedicated private versioned bucket. The pre-existing bucket reported a public policy and received no verification objects. See the [storage setup and smoke check](../README.md#first-admin-and-private-storage). |
 
 The integration suite uses synthetic documents and isolates business rows in its disposable database. Browser-based customer and staff workflows follow frontend implementation.
+
+## NestJS feature module refactor — 2026-11-30
+
+- TypeScript and the Compose build passed. Database, API, and web services reached healthy status.
+- All 22 Jest tests passed, including class-validator DTO checks and the HTTP suite against a disposable PostgreSQL database. The suite confirmed migration idempotency and the absence of an ORM metadata table on the fresh database.
+- Schema-only PostgreSQL dumps matched before the final cutover, after startup, and after an API restart on the existing Compose volume. Both migrations stayed recorded, all four seeded routes were visible through HTTP, and the health endpoint returned database readiness.
+- The PostgreSQL cases exercised actual row-lock waiting using the blocking database connection, independent ten-minute holds, checkout replay, issuance and cancellation, identity review, and staff access. Storage recovery used controlled S3 doubles.
+- The existing interactive admin bootstrap command created one active admin through the staff service in a disposable database.

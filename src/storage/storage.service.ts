@@ -1,4 +1,3 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import {
   DeleteObjectCommand,
   GetBucketVersioningCommand,
@@ -9,8 +8,12 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
-import { Core, fail, found, one, rows, sha } from "./core";
+import { In } from "typeorm";
+import { StoredFileEntity, SubmissionEntity } from "../database/entities";
+import { returnedRows } from "../database/results";
+import { Core, fail, sha } from "../v1/core";
 
 export type Upload = { buffer: Buffer; size: number };
 const MAX = 5 * 1024 * 1024;
@@ -62,7 +65,7 @@ export function inspect(file: Upload | undefined, picture = false) {
 export type Inspected = ReturnType<typeof inspect>;
 
 @Injectable()
-export class Storage implements OnModuleInit, OnModuleDestroy {
+export class StorageService implements OnModuleInit, OnModuleDestroy {
   private readonly bucket = process.env.AWS_S3_BUCKET;
   private readonly prefix = (
     process.env.AWS_S3_PREFIX ?? "chihuahuenos/v1"
@@ -147,7 +150,7 @@ export class Storage implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async put(file: any, input: Inspected) {
+  async put(file: StoredFileEntity, input: Inspected) {
     try {
       const Bucket = await this.privateBucket(),
         Key = file.object_key;
@@ -188,14 +191,14 @@ export class Storage implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async download(file: any) {
+  async download(file: StoredFileEntity) {
     try {
       const Bucket = await this.privateBucket();
       const object = await this.s3.send(
         new GetObjectCommand({
           Bucket,
           Key: file.object_key,
-          VersionId: file.version,
+          VersionId: file.version ?? undefined,
         }),
         { abortSignal: AbortSignal.timeout(10000) },
       );
@@ -212,36 +215,53 @@ export class Storage implements OnModuleInit, OnModuleDestroy {
   async sweep() {
     const db = this.core.db.manager;
     await this.core.db.transaction(async (tx) => {
-      const expired = await rows(
-        tx,
-        `UPDATE v1.submissions SET status='failed'
-        WHERE status='uploading' AND attempt_expires_at<=clock_timestamp() RETURNING file_id`,
+      const expired = await returnedRows<Pick<SubmissionEntity, "file_id">>(
+        tx
+          .getRepository(SubmissionEntity)
+          .createQueryBuilder()
+          .update()
+          .set({ status: "failed" })
+          .where(
+            "status='uploading' AND attempt_expires_at<=clock_timestamp()",
+            {},
+          )
+          .returning(["file_id"])
+          .execute(),
       );
       if (expired.length)
-        await rows(
-          tx,
-          "UPDATE v1.files SET delete_after=clock_timestamp() WHERE id=ANY($1::uuid[])",
-          [expired.map((row) => row.file_id)],
-        );
+        await tx
+          .getRepository(StoredFileEntity)
+          .update(
+            { id: In(expired.map((row) => row.file_id)) },
+            { delete_after: () => "clock_timestamp()" },
+          );
     });
-    const due = await rows(
-      db,
-      `SELECT id FROM v1.files WHERE deleted_at IS NULL AND delete_after<=clock_timestamp()
-      ORDER BY coalesce(cleanup_attempted_at,'-infinity'),delete_after LIMIT 20`,
-    );
+    const due = await db
+      .getRepository(StoredFileEntity)
+      .createQueryBuilder("record")
+      .select("record.id", "id")
+      .where("deleted_at IS NULL AND delete_after<=clock_timestamp()")
+      .orderBy("coalesce(cleanup_attempted_at,'-infinity')")
+      .addOrderBy("delete_after")
+      .limit(20)
+      .getRawMany<Pick<StoredFileEntity, "id">>();
     for (const candidate of due) {
       await this.withFile(candidate.id, async (db) => {
-        const file = await one(
-          db,
-          "SELECT * FROM v1.files WHERE id=$1 AND deleted_at IS NULL AND delete_after<=clock_timestamp()",
-          [candidate.id],
-        );
+        const file = await db
+          .getRepository(StoredFileEntity)
+          .createQueryBuilder("record")
+          .where(
+            "id=:p1 AND deleted_at IS NULL AND delete_after<=clock_timestamp()",
+            { p1: candidate.id },
+          )
+          .getOne();
         if (!file) return;
-        await rows(
-          db,
-          "UPDATE v1.files SET cleanup_attempted_at=clock_timestamp() WHERE id=$1",
-          [file.id],
-        );
+        await db
+          .getRepository(StoredFileEntity)
+          .update(
+            { id: file.id },
+            { cleanup_attempted_at: () => "clock_timestamp()" },
+          );
         try {
           const Bucket = await this.privateBucket(),
             Key = file.object_key;
@@ -274,11 +294,12 @@ export class Storage implements OnModuleInit, OnModuleDestroy {
               new DeleteObjectCommand({ Bucket, Key, VersionId }),
               { abortSignal: AbortSignal.timeout(8000) },
             );
-          await rows(
-            db,
-            "UPDATE v1.files SET deleted_at=clock_timestamp(),version=NULL WHERE id=$1",
-            [file.id],
-          );
+          await db
+            .getRepository(StoredFileEntity)
+            .update(
+              { id: file.id },
+              { deleted_at: () => "clock_timestamp()", version: null },
+            );
         } catch {
           // The due record remains queued and is retried after other files receive an attempt.
         }

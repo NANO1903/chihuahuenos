@@ -1,4 +1,3 @@
-import { randomBytes, randomUUID } from "node:crypto";
 import {
   DeleteObjectCommand,
   GetBucketVersioningCommand,
@@ -9,11 +8,12 @@ import {
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import * as bcrypt from "bcrypt";
+import { randomBytes, randomUUID } from "node:crypto";
 import request from "supertest";
 import { DataSource } from "typeorm";
 import { configureHttp } from "../config/http";
+import { StorageService, type Inspected } from "../storage/storage.service";
 import { Core, fail, one, rows } from "./core";
-import { Storage, type Inspected } from "./storage";
 
 const integration =
   process.env.RUN_V1_INTEGRATION === "1" ? describe : describe.skip;
@@ -71,7 +71,7 @@ integration("v1 API against PostgreSQL", () => {
     app = module.createNestApplication<NestExpressApplication>({
       bodyParser: false,
     });
-    const storage = app.get(Storage);
+    const storage = app.get(StorageService);
     jest.spyOn(storage, "put").mockImplementation(async (file, input) => {
       stored.set(file.object_key, input);
       if (failUpload) {
@@ -171,6 +171,11 @@ integration("v1 API against PostgreSQL", () => {
 
   it("migrates an empty database and publishes directional catalogue data with distinct zones", async () => {
     expect(await db.runMigrations()).toHaveLength(0);
+    const metadata = await one(
+      db.manager,
+      "SELECT to_regclass('public.typeorm_metadata') AS name",
+    );
+    expect(metadata.name).toBeNull();
     const routes = await http().get("/v1/routes").expect(200);
     expect(routes.body.items).toHaveLength(4);
     const first = await http().get("/v1/routes?limit=2").expect(200);
@@ -360,9 +365,18 @@ integration("v1 API against PostgreSQL", () => {
         : data(await hold(c1.id, buyer, seats[1]).expect(201));
     await new Promise((resolve) => setTimeout(resolve, 15));
     const second = data(await hold(c1.id, buyer, seats[2]).expect(201));
-    expect(new Date(second.expiresAt).getTime()).toBeGreaterThan(
-      new Date(current.expiresAt).getTime(),
+    const durations = await rows(
+      db.manager,
+      "SELECT id, expires_at, extract(epoch from expires_at-created_at)::int AS seconds FROM v1.holds WHERE id=ANY($1::uuid[])",
+      [[current.id, second.id]],
     );
+    expect(durations).toHaveLength(2);
+    for (const hold of [current, second]) {
+      const stored = durations.find((row) => row.id === hold.id);
+      expect(stored.seconds).toBe(600);
+      expect(stored.expires_at.toISOString()).toBe(hold.expiresAt);
+    }
+    expect(second.expiresAt).not.toBe(current.expiresAt);
     const trip = data(
       await setSession(http().get("/v1/admin/trips/" + tripId), primary).expect(
         200,
@@ -425,6 +439,24 @@ integration("v1 API against PostgreSQL", () => {
   it("serializes issuance and cancellation and enforces departure and account boundaries", async () => {
     const path = "/v1/me/purchases/" + purchaseId;
     const p = data(await setSession(http().get(path), buyer).expect(200));
+    const history = await setSession(
+      http().get("/v1/me/trips?scope=upcoming"),
+      buyer,
+    ).expect(200);
+    expect(history.body.items).toEqual([
+      expect.objectContaining({ purchaseId, remainingSeatCount: 2 }),
+    ]);
+    const purchases = await setSession(
+      http().get("/v1/me/purchases?status=passenger_details_required"),
+      buyer,
+    ).expect(200);
+    expect(purchases.body.items).toEqual([
+      expect.objectContaining({ id: purchaseId }),
+    ]);
+    expect(
+      (await setSession(http().get("/v1/me/purchases"), other).expect(200)).body
+        .items,
+    ).toEqual([]);
     const [first, second] = p.items;
     const payload = {
       passengers: p.items.map((item, i) => ({
@@ -539,6 +571,9 @@ integration("v1 API against PostgreSQL", () => {
     await connection.startTransaction();
     let attempt: Promise<request.Response> | undefined;
     try {
+      const [{ pid: blocker }] = await connection.query(
+        "SELECT pg_backend_pid() AS pid",
+      );
       await connection.query("SELECT id FROM v1.trips WHERE id=$1 FOR UPDATE", [
         trip.id,
       ]);
@@ -552,7 +587,8 @@ integration("v1 API against PostgreSQL", () => {
         const stat = await one(
           db.manager,
           `SELECT count(*)::int AS waiting FROM pg_stat_activity
-          WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT * FROM v1.trips WHERE id=%'`,
+          WHERE datname=current_database() AND $1=ANY(pg_blocking_pids(pid))`,
+          [blocker],
         );
         waiting = stat.waiting > 0;
       }
@@ -688,7 +724,7 @@ integration("v1 API against PostgreSQL", () => {
         throw new Error("Unexpected command");
       });
     try {
-      await app.get(Storage).sweep();
+      await app.get(StorageService).sweep();
       const due = await rows(
         db.manager,
         "SELECT deleted_at,cleanup_attempted_at FROM v1.files WHERE id=ANY($1::uuid[])",
@@ -699,7 +735,7 @@ integration("v1 API against PostgreSQL", () => {
         true,
       );
       rejectDelete = false;
-      await app.get(Storage).sweep();
+      await app.get(StorageService).sweep();
       const erased = await rows(
         db.manager,
         "SELECT deleted_at FROM v1.files WHERE id=ANY($1::uuid[])",

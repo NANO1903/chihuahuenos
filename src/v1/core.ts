@@ -1,4 +1,3 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   ArgumentsHost,
   Catch,
@@ -9,10 +8,13 @@ import {
 } from "@nestjs/common";
 import { BaseExceptionFilter, HttpAdapterHost } from "@nestjs/core";
 import type { Request, Response } from "express";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { DataSource, EntityManager } from "typeorm";
+import type { RequestContext } from "../config/request-context";
+import { type PageQueryDto } from "../config/request.dto";
+import { AuditEntity, CommandRecordEntity } from "../database/entities";
 
 export type Input = Record<string, unknown>;
-export type ApiRequest = Request & { cookies: Record<string, string> };
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -105,8 +107,8 @@ export function equal(left: string, right: string) {
     b = Buffer.from(right);
   return a.length === b.length && timingSafeEqual(a, b);
 }
-export function key(req: Request) {
-  const value = req.get("Idempotency-Key");
+export function key(context: RequestContext) {
+  const value = context.idempotencyKey;
   if (!value || !/^[!-~]{1,128}$/.test(value)) fail(400, "VALIDATION_ERROR");
   return value;
 }
@@ -148,11 +150,9 @@ export async function audit(
   resource: string,
   action: string,
 ) {
-  await rows(
-    db,
-    "INSERT INTO v1.audit(actor_id,resource_id,action) VALUES($1,$2,$3)",
-    [actor, resource, action],
-  );
+  await db
+    .getRepository(AuditEntity)
+    .insert({ actor_id: actor, resource_id: resource, action: action });
 }
 export interface Command {
   namespace: string;
@@ -175,23 +175,26 @@ export function command(
 }
 export async function replay(db: EntityManager, c: Command) {
   await lock(db, JSON.stringify(["command", c.namespace, c.operation, c.key]));
-  const row = await one(
-    db,
-    "SELECT fingerprint,result_id FROM v1.commands WHERE namespace=$1 AND operation=$2 AND key=$3",
-    [c.namespace, c.operation, c.key],
-  );
+  const row = await db
+    .getRepository(CommandRecordEntity)
+    .createQueryBuilder("record")
+    .select("record.fingerprint", "fingerprint")
+    .addSelect("record.result_id", "result_id")
+    .where("namespace=:p1 AND operation=:p2 AND key=:p3", {
+      p1: c.namespace,
+      p2: c.operation,
+      p3: c.key,
+    })
+    .getRawOne<
+      Pick<CommandRecordEntity, "fingerprint"> &
+        Pick<CommandRecordEntity, "result_id">
+    >();
   if (row && !equal(row.fingerprint, c.fingerprint))
     fail(409, "IDEMPOTENCY_KEY_REUSED");
   return row?.result_id as string | undefined;
 }
 export async function remember(db: EntityManager, c: Command, id: string) {
-  await rows(db, "INSERT INTO v1.commands VALUES($1,$2,$3,$4,$5)", [
-    c.namespace,
-    c.operation,
-    c.key,
-    c.fingerprint,
-    id,
-  ]);
+  await db.getRepository(CommandRecordEntity).insert({ ...c, result_id: id });
 }
 
 @Injectable()
@@ -221,12 +224,8 @@ export class Core implements OnModuleInit {
     return { data, serverNow: await now(db) };
   }
 
-  page(query: Input, scope: string, filters: Input = {}) {
-    fields(query, ["cursor", "limit", ...Object.keys(filters)]);
-    const raw = query.limit ?? "20";
-    if (typeof raw !== "string" || !/^\d{1,3}$/.test(raw))
-      fail(400, "VALIDATION_ERROR");
-    const limit = integer(Number(raw), 100);
+  page(query: PageQueryDto, scope: string, filters: Input = {}) {
+    const limit = query.limit ?? 20;
     const fingerprint = sha(JSON.stringify([scope, filters]));
     const secret = process.env.JWT_SECRET!;
     let after: string | null = null;

@@ -1,9 +1,33 @@
-import { ValidationPipe } from "@nestjs/common";
-import type { NestExpressApplication } from "@nestjs/platform-express";
+import {
+  type ArgumentMetadata,
+  BadRequestException,
+  ValidationPipe,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
 import type { NextFunction, Request, Response } from "express";
 import { V1Errors } from "../v1/core";
+import { EmptyBodyDto } from "./request.dto";
+
+export class V1ValidationPipe extends ValidationPipe {
+  constructor() {
+    super({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+  }
+
+  override async transform(value: unknown, metadata: ArgumentMetadata) {
+    if (
+      metadata.type === "body" &&
+      metadata.metatype &&
+      this.toValidate(metadata)
+    ) {
+      if (metadata.metatype === EmptyBodyDto && value == null) value = {};
+      if (!value || typeof value !== "object" || Array.isArray(value))
+        throw new BadRequestException();
+    }
+    return super.transform(value, metadata);
+  }
+}
 
 export function configureHttp(app: NestExpressApplication) {
   const config = app.get(ConfigService);
@@ -19,11 +43,5 @@ export function configureHttp(app: NestExpressApplication) {
   app.useBodyParser("json", { limit: "512kb" });
   app.use(cookieParser());
   app.useGlobalFilters(app.get(V1Errors));
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new V1ValidationPipe());
 }

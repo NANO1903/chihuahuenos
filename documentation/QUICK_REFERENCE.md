@@ -1,6 +1,6 @@
 # Chihuahueños agent quick reference
 
-The running API is registered through [V1Module](../src/v1/v1.module.ts). Its versioned [database migration](../src/v1/schema.ts) creates the v1 schema. Use the inherited modules below as historical references.
+[AppModule](../src/app.module.ts) imports the v1 feature modules directly. Each feature owns its controllers, services, request DTOs, and database entity mappings. The [versioned migrations](../src/v1/schema.ts) own the PostgreSQL schema.
 
 Start with the question you need to answer. **For current behavior, follow the source and tests. For intended customer behavior, start with the v1 decision register.** The project combines a runnable Nest API, a Next 14 frontend shell and PostgreSQL with specifications for a larger ticketing system.
 
@@ -24,9 +24,9 @@ Use the customer decision register and confirmed role-specific stories for v1 ac
 | Area | Entry points and what to inspect |
 | --- | --- |
 | API startup and module wiring | [Bootstrap](../src/main.ts) configures validation, cookies, CORS and the listening port. [AppModule](../src/app.module.ts) registers feature modules and configures TypeORM. |
-| Accounts, login and permissions | [Auth module directory](../src/auth) contains the controller, service, DTOs and user entity. For effective access, follow a controller's decorators through [auth decorators](../src/auth/decorators) and [guards](../src/auth/guards). |
-| Routes, trips, seat reservations and tickets | [Routes](../src/routes) · [Trips](../src/trips) · [Seat reservations](../src/seatreservation) · [Tickets](../src/tickets). Each controller declares HTTP routes, its DTOs define request validation, its service performs database operations and its entity declares stored fields and relations. The inherited CRUD is the place to check which purchase rules are actually enforced. |
-| Readiness and test evidence | [Health controller](../src/health/health.controller.ts) checks database connectivity. [Health tests](../src/health/health.controller.spec.ts) and [environment tests](../src/config/environment.spec.ts) are executable suites. The verification record identifies checks run for the foundation. |
+| Accounts, sessions and staff permissions | [Accounts](../src/accounts/accounts.module.ts) · [Staff](../src/staff/staff.module.ts) |
+| Catalogue, booking and identity files | [Catalogue](../src/catalogue/catalogue.module.ts) · [Booking](../src/booking/booking.module.ts) · [Identity](../src/identity/identity.module.ts) · [Storage](../src/storage/storage.module.ts) |
+| Readiness and test evidence | [Health](../src/health/health.controller.ts) · [PostgreSQL HTTP integration tests](../src/v1/v1.integration.spec.ts) · [DTO validation](../src/config/request.dto.spec.ts) · [Verification](verification.md) |
 | Current web experience | [Home page](../frontend/app/page.tsx) contains the coming-soon screen and its local route list. [Layout](../frontend/app/layout.tsx) and [styles](../frontend/app/globals.css) define the surrounding presentation. For planned cart, ticket, review or staff-management screens, use the role stories above. |
 
 ## Workspace and operations
