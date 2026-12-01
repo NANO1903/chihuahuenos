@@ -2,17 +2,16 @@
 
 Status: **proposed**. This is the persistence design for the [v1 customer decisions](../customer-experience/v1-service-decisions.md), [employee stories](../employee-experience/user-stories.md) and [admin stories](../admin-experience/user-stories.md). See the [requirements and scenarios](README.md) for traceability.
 
-## Current implementation evidence
+## Inherited schema archive
 
-| Existing code | Observed boundary |
+| Inherited entity | Historical observation |
 | --- | --- |
-| [User](../../src/auth/entities/User.entity.ts) | UUID, unique email, password field and a simple array of roles. |
-| [Route](../../src/routes/entities/route.entity.ts) and [Trip](../../src/trips/entities/trip.entity.ts) | Route endpoints are text. Trip dates, capacity and price are stored as text. |
-| [SeatReservation](../../src/seatreservation/entities/seatreservation.entity.ts) and its [service](../../src/seatreservation/seatreservation.service.ts) | One-to-one trip and user links, boolean status and direct repository writes. |
-| [Ticket](../../src/tickets/entities/ticket.entity.ts) and its [service](../../src/tickets/tickets.service.ts) | Direct ticket inserts, text seat/price/time, and eager relation loading in reads. |
-| [AppModule](../../src/app.module.ts) | Configured PostgreSQL and optional local schema synchronization. |
+| User | UUID, unique email, password field and a simple array of roles. |
+| Route and Trip | Route endpoints were text. Trip dates, capacity and price were stored as text. |
+| SeatReservation | One-to-one trip and user links with boolean status. |
+| Ticket | Text for seat, price, and time. |
 
-These observations are from source. Existing rows and deployed schema require inspection before migration.
+The inherited tables remain in the public schema. The [v1 migrations](../../src/v1/schema.ts) manage the current schema, and [AppModule](../../src/app.module.ts) disables schema synchronization.
 
 ## Conventions
 

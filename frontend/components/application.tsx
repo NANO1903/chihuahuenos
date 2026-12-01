@@ -17,7 +17,7 @@ import {
 import type { Account } from "../lib/contracts";
 import { copy, label } from "../lib/es-MX";
 import { safeReturn, staffRole } from "../lib/policy";
-import { Auth, type AuthMode } from "./auth";
+import { Auth } from "./auth";
 import { CartPage, TripDetail } from "./booking";
 import { PublicCatalogue } from "./catalogue-public";
 
@@ -28,7 +28,7 @@ import {
   PurchasePage,
   TicketPage,
 } from "./purchases";
-import { Empty, Feedback, Heading, useWork } from "./ui";
+import { Feedback, Heading, useWork } from "./ui";
 import { OperationBreadcrumbs, operationAreas } from "./operations-navigation";
 
 export type View =
@@ -89,11 +89,6 @@ const People = dynamic(() =>
 const StaffProfile = dynamic(() =>
   import("./people").then((module) => module.StaffProfile),
 );
-const authModes: Partial<Record<View, AuthMode>> = {
-  signin: "signin",
-  register: "register",
-  password: "password",
-};
 export function Application({
   view,
   id,
@@ -163,38 +158,11 @@ export function Application({
         ? operationAreas(isAdmin).map(({ href, title }) => [href, title])
         : [];
   const inWorkspace = path.startsWith("/cuenta") || inOperations;
-  const navigation = links.length > 0 && (
-    <nav
-      className={inWorkspace ? "work-nav" : "header-nav"}
-      aria-label={
-        account?.roles.includes("Client") ? copy.accountNav : copy.staffNav
-      }
-    >
-      {links.map(([href, title]) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={
-            path === href
-              ? "page"
-              : path.startsWith(href + "/")
-                ? inOperations
-                  ? "location"
-                  : "page"
-                : undefined
-          }
-        >
-          {title}
-        </Link>
-      ))}
-    </nav>
-  );
   function render() {
-    const authMode = authModes[view];
-    if (authMode)
+    if (view === "signin" || view === "register" || view === "password")
       return (
         <Auth
-          mode={authMode}
+          mode={view}
           returnTo={returnTo}
           passwordReady={passwordReady}
           onSignIn={(value) => {
@@ -291,8 +259,6 @@ export function Application({
         return <People />;
       case "member":
         return id && <StaffProfile id={id} key={id} />;
-      default:
-        return <Empty>{copy.notFound}</Empty>;
     }
   }
   return (
@@ -327,7 +293,7 @@ export function Application({
             >
               {copy.browse}
             </Link>
-            {!inWorkspace && navigation && (
+            {!inWorkspace && links.length > 0 && (
               <Link
                 className="button header-entry"
                 href={
@@ -417,7 +383,32 @@ export function Application({
         </div>
       </header>
       {inWorkspace && view !== "operations" && links.length > 0 && (
-        <div className="workspace-tabs no-print">{navigation}</div>
+        <div className="workspace-tabs no-print">
+          <nav
+            className="work-nav"
+            aria-label={
+              account?.roles.includes("Client") ? copy.accountNav : copy.staffNav
+            }
+          >
+            {links.map(([href, title]) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={
+                  path === href
+                    ? "page"
+                    : path.startsWith(href + "/")
+                      ? inOperations
+                        ? "location"
+                        : "page"
+                      : undefined
+                }
+              >
+                {title}
+              </Link>
+            ))}
+          </nav>
+        </div>
       )}
       <main
         key={path + ":" + view}

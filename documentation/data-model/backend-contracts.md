@@ -4,11 +4,9 @@ Status: **implemented for backend v1**. The routes below use `/v1`. See the [dat
 
 ## Legacy API cutover
 
-The bootstrap registers `/v1` and the public `/health` probe. The inherited CRUD source and public-schema tables are available as historical references.
+The bootstrap registers `/v1` and the public `/health` probe. The inherited authentication, route, trip, seat-reservation, and ticket endpoints were retired at the v1 cutover. The public-schema tables are preserved as an archive.
 
-The inherited [route](../../src/routes/routes.controller.ts), [trip](../../src/trips/trips.controller.ts), [reservation](../../src/seatreservation/seatreservation.controller.ts) and [ticket](../../src/tickets/tickets.controller.ts) controllers expose CRUD. Routes currently require authentication. Inherited booking DTOs accept fields such as buyer, price and timestamps that the target derives on the server.
-
-The [inherited auth service](../../src/auth/auth.service.ts) signs a password hash and roles into tokens without a stable user-ID subject. The [inherited auth controller](../../src/auth/auth.controller.ts) has user update and employee registration operations that lack the target authorization checks. V1 requires stable subject resolution, current privileges and bounded response projections. Keep password hashes and raw ORM relations out of API responses and session claims.
+V1 derives booking ownership, price, and timestamps on the server. Session checks resolve a stable account ID and read current permissions. Response projections omit password hashes and raw ORM relations.
 
 ## Wire conventions
 
