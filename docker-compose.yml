@@ -1,4 +1,4 @@
-name: chihuahuenos-back
+name: chihuahuenos
 
 services:
   db:

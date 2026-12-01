@@ -16,11 +16,11 @@ RUN --mount=type=cache,id=chihuahuenos-pnpm,target=/pnpm/store pnpm install --fr
 FROM dependencies AS api-build
 COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
-RUN pnpm --filter chihuahuenos-back build
+RUN pnpm --filter chihuahuenos build
 
 FROM manifests AS api-production-dependencies
 ENV NODE_ENV=production
-RUN --mount=type=cache,id=chihuahuenos-pnpm,target=/pnpm/store pnpm --filter chihuahuenos-back install --prod --frozen-lockfile --store-dir=/pnpm/store
+RUN --mount=type=cache,id=chihuahuenos-pnpm,target=/pnpm/store pnpm --filter chihuahuenos install --prod --frozen-lockfile --store-dir=/pnpm/store
 
 FROM base AS api
 ENV NODE_ENV=production

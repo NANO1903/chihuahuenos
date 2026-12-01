@@ -45,7 +45,7 @@ docker compose restart
 docker compose down
 ```
 
-The named database volume survives restart and ordinary `down`. The API applies versioned migrations at startup. The `v1` schema starts with four directional routes and empty trip inventory. The inherited public-schema tables remain available as an archive.
+The named database volume `chihuahuenos_postgres_data` survives restart and ordinary `down`. If you have data in the former `chihuahuenos-back_postgres_data` volume, stop the old stack and copy that volume into the new one before starting Compose under the new project name. Keep the original until you verify the copy. The API applies versioned migrations at startup. The `v1` schema starts with four directional routes and empty trip inventory. The inherited public-schema tables remain available as an archive.
 
 ## First admin and private storage
 
@@ -70,11 +70,11 @@ This check writes and removes one synthetic file under the configured prefix's `
 ## Development and verification
 
 ```sh
-pnpm --filter chihuahuenos-back start:dev
+pnpm --filter chihuahuenos start:dev
 pnpm --filter chihuahuenos-web dev
-pnpm --filter chihuahuenos-back build
+pnpm --filter chihuahuenos build
 pnpm --filter chihuahuenos-web build
-pnpm --filter chihuahuenos-back test --runInBand
+pnpm --filter chihuahuenos test --runInBand
 # PowerShell with the project database service running
 $env:RUN_V1_INTEGRATION = "1"
 node --env-file=.env node_modules/jest/bin/jest.js --runInBand
