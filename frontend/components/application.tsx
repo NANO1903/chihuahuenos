@@ -413,7 +413,9 @@ export function Application({
       <main
         key={path + ":" + view}
         className={
-          "content page-motion " + (inWorkspace ? "workspace" : "public")
+          "content page-motion " +
+          (inWorkspace ? "workspace" : "public") +
+          (view === "catalogue" ? " public-catalogue" : "")
         }
       >
         <Feedback

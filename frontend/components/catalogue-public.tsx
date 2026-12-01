@@ -80,7 +80,9 @@ export function PublicCatalogue({
   return (
     <>
       <section className="hero">
-        <Heading title={copy.trip.title} description={copy.trip.intro} />
+        <Heading title={copy.trip.title} description={copy.trip.intro}>
+          <span className="hero-route" aria-hidden="true" />
+        </Heading>
         <div className="search-card" role="search">
           <Form onSubmit={search} className="search-form">
             <label>

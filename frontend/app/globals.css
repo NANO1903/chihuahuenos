@@ -333,6 +333,17 @@
     padding-block: clamp(1.5rem, 4vw, 3.6rem) 3rem;
     min-inline-size: 0;
   }
+  .public-catalogue {
+    width: 100%;
+    padding-inline: max(var(--gap), (100% - 72rem) / 2);
+    background-color: var(--paper);
+    background-image: linear-gradient(to bottom, var(--violet), var(--paper));
+    background-image: linear-gradient(
+      to bottom in oklab,
+      var(--violet),
+      var(--paper)
+    );
+  }
   .operation-breadcrumbs {
     margin-block-end: 0.8rem;
     font-size: 0.9rem;
@@ -423,6 +434,40 @@
   .hero .section-head {
     margin: 0;
   }
+  .hero-route {
+    display: none;
+    position: relative;
+    flex: 0 0 clamp(9rem, 22vw, 16rem);
+    block-size: 3.5rem;
+    margin-inline-end: clamp(0.5rem, 3vw, 2rem);
+    color: var(--brand);
+    opacity: 0.25;
+    border: 2px dashed currentColor;
+    border-block-end: 0;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    transform: rotate(-9deg);
+  }
+  .hero-route::before,
+  .hero-route::after {
+    content: "";
+    position: absolute;
+    inset-block-end: -0.25rem;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .hero-route::before {
+    inset-inline-start: calc(-0.25rem - 1px);
+  }
+  .hero-route::after {
+    inset-inline-end: calc(-0.25rem - 1px);
+  }
+  @media screen and (min-width: 52rem) and (forced-colors: none) {
+    .hero-route {
+      display: block;
+    }
+  }
   .section-head,
   .inline-heading {
     display: flex;
@@ -438,6 +483,9 @@
     color: var(--muted);
     margin-block-start: 0.55rem;
     max-inline-size: 64ch;
+  }
+  .hero .section-head p {
+    color: var(--brand-deep);
   }
   .content-section {
     margin-block-start: clamp(1.2rem, 3vw, 2rem);
@@ -503,6 +551,12 @@
     background: #fcf9ff;
     padding-block: 1.25rem;
     max-inline-size: 100%;
+  }
+  .public-catalogue .empty {
+    padding-block: 0.85rem;
+  }
+  .public-catalogue .content-section:has(> .empty) + .route-section {
+    margin-block-start: 1.15rem;
   }
   .routes-list {
     --masonry-min: 14rem;
