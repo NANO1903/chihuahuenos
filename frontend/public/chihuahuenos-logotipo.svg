@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="439" height="74" viewBox="0 4 439 74" role="img" aria-labelledby="titulo">
+  <title id="titulo">Chihuahueños</title>
+  <defs>
+    <linearGradient id="morado-boleto" gradientUnits="userSpaceOnUse" x1="9" y1="10" x2="437" y2="65">
+      <stop offset="0" stop-color="#3D176C"/>
+      <stop offset="1" stop-color="#7435C5"/>
+    </linearGradient>
+  </defs>
+  <g transform="matrix(1 0 -.13 1 13 0)" fill="none" stroke="url(#morado-boleto)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37 25c-3-4-8-6-13-6C13 19 6 28 6 42s7 22 18 22c6 0 10-2 14-7"/>
+    <path d="M49 18v46m0-14c0-9 5-14 12-14 7 0 11 5 11 12v16"/>
+    <path d="M85 37v27"/>
+    <circle cx="85" cy="24" r="4.7" fill="url(#morado-boleto)" stroke="none"/>
+    <path d="M98 18v46m0-14c0-9 5-14 12-14 7 0 11 5 11 12v16"/>
+    <path d="M134 37v15c0 8 4 12 11 12 7 0 12-5 12-13V37m0 14v13"/>
+    <path d="M195 37v27m0-14c0-9-5-14-12-14-8 0-13 6-13 14s5 14 13 14c7 0 12-5 12-14Z"/>
+    <path d="M208 18v46m0-14c0-9 5-14 12-14 7 0 11 5 11 12v16"/>
+    <path d="M244 37v15c0 8 4 12 11 12 7 0 12-5 12-13V37m0 14v13"/>
+    <path d="M281 49h24c0-8-4-13-11-13-8 0-14 6-14 14 0 9 6 14 14 14 4 0 8-1 11-4"/>
+    <path d="M318 37v27m0-14c0-9 5-14 12-14 7 0 11 5 11 12v16"/>
+    <path d="M321 24c2-4 5-5 9-2 4 3 7 2 9-2" stroke-width="5.5"/>
+    <path d="M354 50c0-8 5-14 13-14s13 6 13 14-5 14-13 14-13-6-13-14Z"/>
+    <path d="M414 40c-3-3-7-4-11-4-6 0-10 3-10 7 0 10 22 4 22 13 0 5-5 8-12 8-5 0-9-1-12-4"/>
+  </g>
+</svg>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import logo from "../public/chihuahuenos.svg";
+import wordmark from "../public/chihuahuenos-logotipo.svg";
 import {
   ApiError,
   clearRecovery,
@@ -28,6 +29,7 @@ import {
   TicketPage,
 } from "./purchases";
 import { Empty, Feedback, Heading, useWork } from "./ui";
+import { OperationBreadcrumbs, operationAreas } from "./operations-navigation";
 
 export type View =
   | "catalogue"
@@ -65,10 +67,6 @@ const customerLinks = [
   ["/cuenta/boletos", copy.tickets],
   ["/cuenta/viajes", copy.history],
   ["/cuenta/informacion", copy.profile],
-];
-const staffLinks = [
-  ["/operacion/catalogo", copy.catalogue],
-  ["/operacion/revisiones", copy.reviews],
 ];
 const Operations = dynamic(() =>
   import("./operations").then((module) => module.Operations),
@@ -155,20 +153,16 @@ export function Application({
     resetSessionToken();
     clearRecovery();
   };
+  const isAdmin = account?.roles.includes("Admin") ?? false;
+  const inOperations = path.startsWith("/operacion");
   const links = account?.passwordChangeRequired
     ? []
     : account?.roles.includes("Client")
       ? customerLinks
       : account && staffRole(account.roles)
-        ? [
-            ...staffLinks,
-            ...(account.roles.includes("Admin")
-              ? [["/operacion/personal", copy.staff]]
-              : []),
-          ]
+        ? operationAreas(isAdmin).map(({ href, title }) => [href, title])
         : [];
-  const inWorkspace =
-    path.startsWith("/cuenta") || path.startsWith("/operacion");
+  const inWorkspace = path.startsWith("/cuenta") || inOperations;
   const navigation = links.length > 0 && (
     <nav
       className={inWorkspace ? "work-nav" : "header-nav"}
@@ -181,7 +175,13 @@ export function Application({
           key={href}
           href={href}
           aria-current={
-            path === href || path.startsWith(href + "/") ? "page" : undefined
+            path === href
+              ? "page"
+              : path.startsWith(href + "/")
+                ? inOperations
+                  ? "location"
+                  : "page"
+                : undefined
           }
         >
           {title}
@@ -274,7 +274,7 @@ export function Application({
           />
         );
       case "operations":
-        return <Operations />;
+        return <Operations isAdmin={isAdmin} />;
       case "trips":
       case "routes":
       case "states":
@@ -303,15 +303,33 @@ export function Application({
       <header className="site-header no-print">
         <div className="header-wrap">
           <Link className="brand" href="/">
-            <Image src={logo} width={45} height={34} unoptimized alt="" />
-            <span>{copy.brand}</span>
+            <Image
+              className="brand-mark"
+              src={logo}
+              width={45}
+              height={34}
+              unoptimized
+              alt=""
+            />
+            <Image
+              className="brand-wordmark"
+              src={wordmark}
+              alt={copy.brand}
+              loading="eager"
+              unoptimized
+            />
           </Link>
           <nav className="header-nav" aria-label={copy.nav}>
-            <Link aria-current={path === "/" ? "page" : undefined} href="/">
+            <Link
+              className="header-browse"
+              aria-current={path === "/" ? "page" : undefined}
+              href="/"
+            >
               {copy.browse}
             </Link>
             {!inWorkspace && navigation && (
               <Link
+                className="button header-entry"
                 href={
                   account?.roles.includes("Client")
                     ? "/cuenta/carrito"
@@ -323,9 +341,34 @@ export function Application({
                   : copy.staffNav}
               </Link>
             )}
+            {account?.roles.includes("Client") &&
+              !account.passwordChangeRequired && (
+                <Link
+                  className="button header-cart"
+                  href="/cuenta/carrito"
+                  aria-label={copy.cart}
+                  aria-current={path === "/cuenta/carrito" ? "page" : undefined}
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 3h3l2.5 12h11l3-8H6" />
+                    <circle cx="9" cy="20" r="1" />
+                    <circle cx="18" cy="20" r="1" />
+                  </svg>
+                </Link>
+              )}
             {!account && view !== "password" && (
               <Link
-                className="button primary header-login"
+                className="button primary"
                 href={
                   "/ingresar" +
                   (safeReturn(path) && path !== "/"
@@ -351,7 +394,7 @@ export function Application({
               </span>
               <button
                 type="button"
-                className="quiet"
+                className="header-signout"
                 disabled={work.busy}
                 onClick={() =>
                   void work.run(async () => {
@@ -373,19 +416,36 @@ export function Application({
           )}
         </div>
       </header>
-      {inWorkspace && links.length > 0 && (
+      {inWorkspace && view !== "operations" && links.length > 0 && (
         <div className="workspace-tabs no-print">{navigation}</div>
       )}
-      <main className={"content " + (inWorkspace ? "workspace" : "public")}>
+      <main
+        key={path + ":" + view}
+        className={
+          "content page-motion " + (inWorkspace ? "workspace" : "public")
+        }
+      >
         <Feedback
           error={work.error}
           notice={expired ? copy.auth.sessionExpired : undefined}
         />
+        {inOperations &&
+          account &&
+          !account.passwordChangeRequired &&
+          staffRole(account.roles) && (
+            <OperationBreadcrumbs view={view} path={path} />
+          )}
         {render()}
       </main>
       <footer className="site-footer no-print">
-        <span>{copy.brand}</span>
-        <Link href="/">{copy.browse}</Link>
+        <div className="footer-wrap">
+          <Image
+            className="brand-wordmark"
+            src={wordmark}
+            alt={copy.brand}
+            unoptimized
+          />
+        </div>
       </footer>
     </div>
   );

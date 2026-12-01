@@ -165,7 +165,21 @@ export const copy = {
     qr: "Código QR del boleto",
   },
   ops: {
-    intro: "Gestiona salidas y revisiones desde tu área de trabajo.",
+    homeTitle: "Centro de operaciones",
+    catalogueIntro:
+      "Administra rutas y estados, programa salidas y gestiona la venta de boletos.",
+    reviewsIntro:
+      "Revisa las identificaciones de clientes y registra tus decisiones.",
+    tripsIntro:
+      "Programa salidas, revisa los asientos y gestiona la venta de boletos.",
+    routesIntro:
+      "Consulta y crea conexiones entre estados de origen y destino.",
+    statesIntro:
+      "Administra los estados disponibles como origen o destino de una ruta.",
+    breadcrumbs: "Ubicación en Operación",
+    catalogueNav: "Secciones de Catálogo",
+    routeDetail: "Detalle de ruta",
+    tripPreview: "Vista previa de salida",
     states: "Estados",
     routes: "Rutas",
     trips: "Salidas",
@@ -176,7 +190,6 @@ export const copy = {
     duplicateRoute: "Ver ruta existente",
     newTrip: "Crear salida",
     editTrip: "Editar salida",
-    preview: "Vista previa",
     publish: "Publicar salida",
     publishPast:
       "La hora de salida ya pasó. Edita la fecha y la hora de salida para poder publicarla.",
@@ -209,6 +222,8 @@ export const copy = {
   },
   people: {
     intro: "Administra los perfiles y el acceso del personal.",
+    profile: "Perfil del empleado",
+    viewProfile: "Ver perfil",
     name: "Nombre",
     contact: "Correo de contacto",
     search: "Buscar por nombre o correo",

@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ApiError, download, read, write } from "../lib/api";
 import type {
   IdentityStatus,
@@ -15,6 +15,7 @@ import type {
 import { copy, label } from "../lib/es-MX";
 import { BusSeatMap } from "./bus-seat-map";
 import { Masonry } from "./masonry";
+import { CatalogueNavigation, operationAreas } from "./operations-navigation";
 import {
   localOptions,
   offsetFor,
@@ -41,21 +42,28 @@ import {
   useWork,
 } from "./ui";
 
-export function Operations() {
+export function Operations({ isAdmin }: { isAdmin: boolean }) {
+  const id = useId();
   return (
     <>
-      <Heading title={copy.staffNav} description={copy.ops.intro} />
+      <Heading title={copy.ops.homeTitle} />
       <Masonry className="feature-links">
-        <Link className="panel" href="/operacion/catalogo">
-          <strong>{copy.catalogue}</strong>
-          <span>
-            {copy.ops.states} · {copy.ops.routes} · {copy.ops.trips}
-          </span>
-        </Link>
-        <Link className="panel" href="/operacion/revisiones">
-          <strong>{copy.reviews}</strong>
-          <span>{copy.ops.pendingReviews}</span>
-        </Link>
+        {operationAreas(isAdmin).map(({ href, title, description }, index) => (
+          <Link
+            key={href}
+            href={href}
+            aria-labelledby={id + "-title-" + index}
+            aria-describedby={id + "-description-" + index}
+          >
+            <article>
+              <h2 id={id + "-title-" + index}>{title}</h2>
+              <p id={id + "-description-" + index}>{description}</p>
+              <span className="operation-direction" aria-hidden="true">
+                →
+              </span>
+            </article>
+          </Link>
+        ))}
       </Masonry>
     </>
   );
@@ -122,7 +130,7 @@ export function StaffCatalogue({
   }
   return (
     <>
-      <Heading title={copy.catalogue}>
+      <Heading title={copy.ops[view]} description={copy.ops[`${view}Intro`]}>
         {view === "trips" && (
           <Link
             className="button primary"
@@ -132,26 +140,7 @@ export function StaffCatalogue({
           </Link>
         )}
       </Heading>
-      <nav className="pills" aria-label={copy.catalogue}>
-        <Link
-          aria-current={view === "trips" ? "page" : undefined}
-          href="/operacion/catalogo"
-        >
-          {copy.ops.trips}
-        </Link>
-        <Link
-          aria-current={view === "routes" ? "page" : undefined}
-          href="/operacion/catalogo/rutas"
-        >
-          {copy.ops.routes}
-        </Link>
-        <Link
-          aria-current={view === "states" ? "page" : undefined}
-          href="/operacion/catalogo/estados"
-        >
-          {copy.ops.states}
-        </Link>
-      </nav>
+      <CatalogueNavigation active={view} />
       <Feedback
         error={
           work.error ??
@@ -284,7 +273,13 @@ export function StaffCatalogue({
                 <td>{route.destination.name}</td>
                 <td>
                   <Link href={"/operacion/catalogo/rutas/" + route.id}>
-                    {copy.view}
+                    {copy.ops.routeDetail}
+                    <span className="sr-only">
+                      {": " +
+                        route.origin.name +
+                        " → " +
+                        route.destination.name}
+                    </span>
                   </Link>
                 </td>
               </tr>
@@ -305,7 +300,8 @@ export function StaffCatalogue({
                 </td>
                 <td>
                   <Link href={"/operacion/catalogo/salidas/" + trip.id}>
-                    {copy.ops.preview}
+                    {copy.ops.tripPreview}
+                    <span className="sr-only">{": " + tripOption(trip)}</span>
                   </Link>
                 </td>
               </tr>
@@ -361,9 +357,8 @@ export function RouteDetail({ id }: { id: string }) {
               route.value.data.destination.name
             : copy.trip.route
         }
-      >
-        <Link href="/operacion/catalogo/rutas">{copy.back}</Link>
-      </Heading>
+      />
+      <CatalogueNavigation active="routes" detail />
       <Feedback
         error={route.error ?? trips.error}
         retry={() => {
@@ -382,7 +377,8 @@ export function RouteDetail({ id }: { id: string }) {
             <div className="card-actions">
               <Status value={trip.salesStatus} />
               <Link href={"/operacion/catalogo/salidas/" + trip.id}>
-                {copy.ops.preview}
+                {copy.ops.tripPreview}
+                <span className="sr-only">{": " + tripOption(trip)}</span>
               </Link>
             </div>
           </article>
@@ -682,12 +678,11 @@ export function StaffTripPage({ id }: { id?: string }) {
           current
             ? routeName(current)
             : id
-              ? copy.ops.preview
+              ? copy.ops.tripPreview
               : copy.ops.newTrip
         }
-      >
-        <Link href="/operacion/catalogo">{copy.back}</Link>
-      </Heading>
+      />
+      <CatalogueNavigation active="trips" detail />
       <Feedback
         error={work.error ?? trip.error ?? routes.error}
         notice={work.notice}
@@ -895,7 +890,7 @@ export function Reviews() {
   }
   return (
     <>
-      <Heading title={copy.reviews} />
+      <Heading title={copy.reviews} description={copy.ops.reviewsIntro} />
       <div className="inline-form panel">
         <label>
           {copy.ops.status}

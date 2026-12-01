@@ -171,7 +171,8 @@ export function People() {
                 </td>
                 <td>
                   <Link href={"/operacion/personal/" + member.id}>
-                    {copy.view}
+                    {copy.people.viewProfile}
+                    <span className="sr-only">{" de " + member.fullName}</span>
                   </Link>
                 </td>
               </tr>
@@ -269,9 +270,7 @@ export function StaffProfile({ id }: { id: string }) {
   }
   return (
     <>
-      <Heading title={current?.fullName ?? copy.staff}>
-        <Link href="/operacion/personal">{copy.back}</Link>
-      </Heading>
+      <Heading title={current?.fullName ?? copy.people.profile} />
       <Feedback
         error={work.error ?? member.error}
         notice={work.notice}
