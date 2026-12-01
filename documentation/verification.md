@@ -61,3 +61,9 @@ The integration suite uses synthetic documents and isolates business rows in its
 - Schema-only PostgreSQL dumps matched before the final cutover, after startup, and after an API restart on the existing Compose volume. Both migrations stayed recorded, all four seeded routes were visible through HTTP, and the health endpoint returned database readiness.
 - The PostgreSQL cases exercised actual row-lock waiting using the blocking database connection, independent ten-minute holds, checkout replay, issuance and cancellation, identity review, and staff access. Storage recovery used controlled S3 doubles.
 - The existing interactive admin bootstrap command created one active admin through the staff service in a disposable database.
+
+## Private S3 and Compose follow-up
+
+The running Compose API was recreated with the dedicated private bucket in `us-east-1`. The existing scoped IAM user could read the bucket settings, list versions under the configured prefix, upload a synthetic object with SSE-S3, read its exact bytes by version, and permanently delete it. All four public-access blocks were enabled and bucket versioning was enabled.
+
+In a disposable database, registration returned `503 STORAGE_UNAVAILABLE` with storage disabled. After pointing the test API to the private bucket, the same multipart request and idempotency key returned `202` with status `pending`. Another replay returned the same attempt. A synthetic profile picture uploaded successfully, the owner downloaded matching bytes, and anonymous access returned `401`. The API erased all object versions for the synthetic registration and profile picture after account deletion. The disposable database and container were removed. The project Compose services were healthy.
