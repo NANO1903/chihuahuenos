@@ -77,13 +77,27 @@ export const copy = {
     releaseDescription: "El asiento quedará disponible para otras personas.",
     checkout: "Ir a pagar",
     checkoutNote: "Esta compra se completa sin ningún cargo.",
-    checkoutReady: "Confirma todos los asientos para continuar.",
+    checkoutReady:
+      "Ajusta el número de pasajeros o elige los asientos que faltan.",
+    closedIncomplete:
+      "Las ventas están cerradas y faltan asientos para completar la compra. Puedes quitar los apartados restantes.",
+    confirmedTotal: "Total para los pasajeros confirmados",
+    adjustCart: "Ajustar pasajeros o asientos",
+    removeFromCart: "Quitar del carrito",
+    removeSeatTitle: (seatNumber: number) =>
+      `¿Quitar el asiento ${seatNumber} del carrito?`,
+    holdRemoved: (seatNumber: number) =>
+      `Quitaste el asiento ${seatNumber} de tu carrito.`,
     total: "Total",
     cartEmpty: "Tu carrito está vacío.",
     cartIntro: "Revisa tus apartados y completa una salida a la vez.",
     closed:
       "Las ventas están cerradas. Puedes completar la compra mientras tus apartados sigan vigentes.",
     goCart: "Ver mi carrito",
+    keepChoosing: "Seguir eligiendo",
+    holdAdded: (seatNumber: number) =>
+      `Asiento ${seatNumber} agregado a tu carrito.`,
+    holdInactive: "El apartado ya no está vigente. Revisa tus asientos.",
   },
   auth: {
     email: "Correo electrónico",

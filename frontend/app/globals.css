@@ -613,6 +613,11 @@
     background: #f7ecd1;
     color: #72500a;
   }
+  .seat-feedback {
+    position: sticky;
+    inset-block-start: 0.5rem;
+    z-index: 2;
+  }
   .bus-map {
     display: grid;
     grid-template:

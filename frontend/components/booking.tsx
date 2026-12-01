@@ -112,6 +112,7 @@ export function TripDetail({
   const [serverNow, setServerNow] = useState<string>(),
     [release, setRelease] = useState<Hold>();
   const [pendingSeat, setPendingSeat] = useState<string>();
+  const [confirmedHold, setConfirmedHold] = useState<Hold>();
   const refreshCart = useCallback(async () => {
     if (!approved) return;
     try {
@@ -176,19 +177,26 @@ export function TripDetail({
     const intent = operationKey("hold", account.id, cart.id + ":" + seat.id);
     setPendingSeat(seat.id);
     try {
-      await write<Hold>(
+      const result = await write<Hold>(
         `/me/cart/${cart.id}/holds`,
         "POST",
         { seatId: seat.id },
         intent.key,
       );
       intent.done();
+      if (
+        result.data.status !== "held" ||
+        toMillis(result.data.expiresAt) <= toMillis(result.serverNow)
+      )
+        throw new Error(copy.trip.holdInactive);
+      setServerNow(result.serverNow);
+      setConfirmedHold(result.data);
     } catch (error) {
       if (definitive(error)) intent.done();
       if (!recovery(error, router.push)) throw error;
     } finally {
+      await Promise.all([refreshSeats(), refreshCart()]);
       setPendingSeat(undefined);
-      refresh();
     }
   }
   async function releaseHold(hold: Hold) {
@@ -219,10 +227,6 @@ export function TripDetail({
           <h2>{copy.trip.seats}</h2>
           {approved && <Link href="/cuenta/carrito">{copy.trip.goCart}</Link>}
         </div>
-        <Feedback
-          error={work.error ?? cartError ?? seats.error}
-          retry={refresh}
-        />
         {tripData && !account && (
           <Link
             className="button primary"
@@ -258,6 +262,12 @@ export function TripDetail({
         {tripData && approved && !cart && (
           <p className="muted">{copy.trip.chooseCount}</p>
         )}
+        <div className="seat-feedback">
+          <Feedback
+            error={work.error ?? cartError ?? seats.error}
+            retry={refresh}
+          />
+        </div>
         {seats.loading && <Loading />}
         {seats.value && (
           <>
@@ -297,6 +307,23 @@ export function TripDetail({
           </>
         )}
       </section>
+      {approved && confirmedHold && toMillis(confirmedHold.expiresAt) > now && (
+        <Confirm
+          title={copy.trip.holdAdded(confirmedHold.seatNumber)}
+          body={
+            <p>
+              {copy.trip.deadline}{" "}
+              <time dateTime={confirmedHold.expiresAt}>
+                {dateTime(confirmedHold.expiresAt, tripData?.departureTimeZone)}
+              </time>
+            </p>
+          }
+          action={copy.trip.goCart}
+          cancelLabel={copy.trip.keepChoosing}
+          onClose={() => setConfirmedHold(undefined)}
+          onConfirm={() => router.push("/cuenta/carrito")}
+        />
+      )}
       {release && (
         <Confirm
           title={copy.trip.release + " " + release.seatNumber}
@@ -320,6 +347,9 @@ export function CartPage({ account }: { account: Account }) {
     true,
   );
   const now = useClock(cart.value?.serverNow);
+  const items = cart.value?.items
+    .map((item) => ({ item, holds: liveHolds(item, now) }))
+    .filter(({ holds }) => holds.length > 0);
   useHoldExpiry(
     cart.value?.items.flatMap((item) => item.liveHolds) ?? [],
     now,
@@ -373,44 +403,48 @@ export function CartPage({ account }: { account: Account }) {
   async function sendRelease(item: Cart, hold: Hold) {
     try {
       await write<Hold>(`/me/cart/${item.id}/holds/${hold.id}/release`, "POST");
+      work.setNotice(copy.trip.holdRemoved(hold.seatNumber));
     } catch (error) {
       if (!recovery(error, router.push)) throw error;
     } finally {
-      void cart.refresh();
+      await cart.refresh();
     }
   }
   return (
     <>
       <Heading title={copy.cart} description={copy.trip.cartIntro} />
-      <Feedback error={work.error ?? cart.error} retry={cart.refresh} />
+      <Feedback
+        error={work.error ?? cart.error}
+        notice={work.notice}
+        retry={cart.refresh}
+      />
       {cart.loading && <Loading />}
-      {cart.value && !cart.value.items.length && (
+      {items && !items.length && (
         <Empty>
           {copy.trip.cartEmpty} <Link href="/">{copy.browse}</Link>
         </Empty>
       )}
       <Masonry>
-        {cart.value?.items.map((item) => {
-          const active = liveHolds(item, now),
-            ready =
-              active.length === item.passengerCount &&
-              toMillis(item.trip.departureAt) > now;
+        {items?.map(({ item, holds }) => {
+          const complete = holds.length === item.passengerCount;
+          const ready = complete && toMillis(item.trip.departureAt) > now;
           return (
             <article className="panel" key={item.id}>
               <Schedule trip={item.trip} />
               <div className="inline-heading">
                 <h2>
-                  {copy.trip.seats} {active.length}/{item.passengerCount}
+                  {copy.trip.seats} {holds.length}/{item.passengerCount}
                 </h2>
                 <strong>
-                  {copy.trip.total} · {money(item.totalAmount, item.currency)}
+                  {complete ? copy.trip.total : copy.trip.confirmedTotal} ·{" "}
+                  {money(item.totalAmount, item.currency)}
                 </strong>
               </div>
-              {item.tripSalesStatus === "closed" && (
+              {item.tripSalesStatus === "closed" && ready && (
                 <p className="muted">{copy.trip.closed}</p>
               )}
               <ul className="divided">
-                {item.liveHolds.map((hold) => (
+                {holds.map((hold) => (
                   <li key={hold.id}>
                     <strong>
                       {copy.trip.seat} {hold.seatNumber}
@@ -421,12 +455,19 @@ export function CartPage({ account }: { account: Account }) {
                       zone={item.trip.departureTimeZone}
                     />
                     <button
-                      className="quiet"
+                      className="danger-text"
                       type="button"
+                      aria-label={
+                        copy.trip.removeFromCart +
+                        " · " +
+                        copy.trip.seat +
+                        " " +
+                        hold.seatNumber
+                      }
                       disabled={work.busy}
                       onClick={() => setRelease({ cart: item, hold })}
                     >
-                      {copy.trip.release}
+                      {copy.trip.removeFromCart}
                     </button>
                   </li>
                 ))}
@@ -434,7 +475,7 @@ export function CartPage({ account }: { account: Account }) {
               <div className="actions">
                 {item.tripSalesStatus === "open" && (
                   <Link className="button" href={"/viajes/" + item.trip.id}>
-                    {copy.trip.choose}
+                    {complete ? copy.trip.choose : copy.trip.adjustCart}
                   </Link>
                 )}
                 <button
@@ -447,7 +488,11 @@ export function CartPage({ account }: { account: Account }) {
                 </button>
               </div>
               <p className="muted" role="status">
-                {ready ? copy.trip.checkoutNote : copy.trip.checkoutReady}
+                {ready
+                  ? copy.trip.checkoutNote
+                  : item.tripSalesStatus === "closed"
+                    ? copy.trip.closedIncomplete
+                    : copy.trip.checkoutReady}
               </p>
             </article>
           );
@@ -455,9 +500,9 @@ export function CartPage({ account }: { account: Account }) {
       </Masonry>
       {release && (
         <Confirm
-          title={copy.trip.release + " " + release.hold.seatNumber}
+          title={copy.trip.removeSeatTitle(release.hold.seatNumber)}
           body={copy.trip.releaseDescription}
-          action={copy.trip.release}
+          action={copy.trip.removeFromCart}
           onClose={() => setRelease(undefined)}
           onConfirm={() =>
             void work.run(() => sendRelease(release.cart, release.hold))

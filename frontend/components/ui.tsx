@@ -323,12 +323,14 @@ export function Confirm({
   title,
   body,
   action,
+  cancelLabel = copy.cancel,
   onConfirm,
   onClose,
 }: {
   title: string;
   body: ReactNode;
   action: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -358,7 +360,7 @@ export function Confirm({
       <div className="dialog-copy">{body}</div>
       <form method="dialog" className="actions">
         <button autoFocus value="cancel">
-          {copy.cancel}
+          {cancelLabel}
         </button>
         <button className="primary" value="confirm">
           {action}
