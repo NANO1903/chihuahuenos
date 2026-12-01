@@ -164,6 +164,8 @@ export const copy = {
     editTrip: "Editar salida",
     preview: "Vista previa",
     publish: "Publicar salida",
+    publishPast:
+      "La hora de salida ya pasó. Edita la fecha y la hora de salida para poder publicarla.",
     close: "Cerrar ventas",
     closeBody:
       "La salida dejará de mostrarse al público. Los apartados vigentes y las compras se conservan.",

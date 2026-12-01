@@ -650,6 +650,8 @@ export function StaffTripPage({ id }: { id?: string }) {
     [saleAction, setSaleAction] = useState<"publish" | "close">();
   const current = trip.value?.data;
   const now = useClock(trip.value?.serverNow);
+  const draftDeparted =
+    current?.salesStatus === "draft" && toMillis(current.departureAt) <= now;
   async function changeSale(action: "publish" | "close") {
     if (!current) return;
     try {
@@ -661,7 +663,15 @@ export function StaffTripPage({ id }: { id?: string }) {
       await trip.refresh();
       work.setNotice(label(result.data.salesStatus));
     } catch (error) {
-      await trip.refresh();
+      const latest = await trip.refresh();
+      if (
+        action === "publish" &&
+        error instanceof ApiError &&
+        error.code === "TRIP_UNAVAILABLE" &&
+        latest?.data.salesStatus === "draft" &&
+        toMillis(latest.data.departureAt) <= toMillis(latest.serverNow)
+      )
+        throw new Error(copy.ops.publishPast);
       throw error;
     }
   }
@@ -721,7 +731,8 @@ export function StaffTripPage({ id }: { id?: string }) {
                 <button
                   type="button"
                   className="primary"
-                  disabled={work.busy || toMillis(current.departureAt) <= now}
+                  disabled={work.busy || draftDeparted}
+                  aria-describedby={draftDeparted ? "publish-past" : undefined}
                   onClick={() => setSaleAction("publish")}
                 >
                   {copy.ops.publish}
@@ -738,6 +749,11 @@ export function StaffTripPage({ id }: { id?: string }) {
                 </button>
               )}
             </div>
+            {draftDeparted && (
+              <p id="publish-past" className="muted">
+                {copy.ops.publishPast}
+              </p>
+            )}
           </article>
           {editing && !current.firstReservedAt && routes.value && (
             <section className="panel content-section">
