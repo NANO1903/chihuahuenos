@@ -13,6 +13,7 @@ import type {
 } from "../lib/contracts";
 import { copy } from "../lib/es-MX";
 import { dateTime, money, routeName, toMillis } from "../lib/time";
+import { BusSeatMap } from "./bus-seat-map";
 import { Masonry } from "./masonry";
 import {
   allPages,
@@ -260,52 +261,16 @@ export function TripDetail({
         {seats.loading && <Loading />}
         {seats.value && (
           <>
-            <div className="seat-legend" aria-label={copy.trip.legend}>
-              {(["available", "own", "held", "purchased"] as const).map(
-                (state) => (
-                  <span key={state} data-seat={state}>
-                    {copy.trip[state]}
-                  </span>
-                ),
-              )}
-            </div>
-            <div className="seat-grid">
-              {seats.value.data.seats.map((seat) => {
-                const hold = active.find((item) => item.seatId === seat.id);
-                const state =
-                  pendingSeat === seat.id
-                    ? "pending"
-                    : hold
-                      ? "own"
-                      : seat.status;
-                return (
-                  <div className="seat-wrap" key={seat.id}>
-                    <button
-                      className="seat"
-                      type="button"
-                      data-seat={state}
-                      aria-pressed={!!hold}
-                      aria-label={
-                        copy.trip.seat +
-                        " " +
-                        seat.seatNumber +
-                        " · " +
-                        copy.trip[state]
-                      }
-                      disabled={
-                        !approved ||
-                        !cart ||
-                        work.busy ||
-                        (!hold && seat.status !== "available")
-                      }
-                      onClick={() => void work.run(() => select(seat))}
-                    >
-                      {seat.seatNumber}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+            <BusSeatMap
+              seats={seats.value.data.seats}
+              selection={{
+                heldSeatIds: new Set(active.map((hold) => hold.seatId)),
+                pendingSeatId: pendingSeat,
+                enabled: Boolean(approved && cart),
+                busy: work.busy,
+                onSelect: (seat) => void work.run(() => select(seat)),
+              }}
+            />
             {active.length > 0 && (
               <ul className="divided">
                 {active.map((hold) => (

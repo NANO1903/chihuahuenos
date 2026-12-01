@@ -13,6 +13,7 @@ import type {
   State,
 } from "../lib/contracts";
 import { copy, label } from "../lib/es-MX";
+import { BusSeatMap } from "./bus-seat-map";
 import { Masonry } from "./masonry";
 import {
   localOptions,
@@ -759,19 +760,7 @@ export function StaffTripPage({ id }: { id?: string }) {
           )}
           <section className="content-section">
             <h2>{copy.trip.seats}</h2>
-            <div className="seat-grid">
-              {current.seats?.map((seat) => (
-                <span
-                  key={seat.id}
-                  className="seat"
-                  data-seat={seat.status}
-                  title={copy.trip[seat.status]}
-                >
-                  {seat.seatNumber}
-                  <span className="sr-only"> · {copy.trip[seat.status]}</span>
-                </span>
-              ))}
-            </div>
+            {current.seats && <BusSeatMap seats={current.seats} />}
           </section>
         </>
       )}
